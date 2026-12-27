@@ -1,0 +1,54 @@
+{
+    "walkthrough.title": "Get Started with Java Development",
+    "walkthrough.description": "Your first steps to set up powerful Java tools in a lightweight, performant editor!",
+    "walkthrough.java.runtime": "The Extension Pack for Java requires at least one Java runtime to be installed.\n[Install JDK](command:toSide:java.installJdk.fromWalkthrough)",
+
+    "walkthrough.java.projects": "Java Project Explorer helps you to manage your projects and dependencies. It also helps you to create new Java project, classes and packages. \n[View Java Projects](command:javaProjectExplorer.focus)",
+
+    "walkthrough.java.projects.inactive": "Java Project Explorer helps you to manage your projects and dependencies. Create a new project or open an existing folder to see the full features.\n[Open Command Palette](command:workbench.action.quickOpen?%22>java%22)\n__Try searching for 'Create Java Project' or 'Open Folder'__",
+
+    "walkthrough.java.codeActions": "Find available actions for your code in the editor:\n  - Open the right-click menu then select \"Refactor...\" or \"Source Action...\".\n  - Click on the light bulb💡.",
+
+    "walkthrough.java.debugAndTest":"Run and debug your application using the debugger. [Learn More...](https://aka.ms/java-walkthrough-debug)\nThe [Testing Explorer](command:workbench.view.testing.focus) allows you to view, run and manage all test cases in your project. [Learn More...](https://aka.ms/java-walkthrough-test)\n[Show Run and Debug View](command:workbench.view.debug)",
+
+    "walkthrough.java.extensions": "Install extensions to support additional frameworks such as Spring Boot, Application Servers, key mappings and so on.\n[Browse Recommended Extensions](command:toSide:java.extGuide)",
+
+    "walkthrough.java.more": "✨ Help Center provides tips, resources and links to help you get answers to the most common questions to learn Java on VS Code.\n[Open Help Center](command:java.welcome)",
+
+    "extension.displayName": "Extension Pack for Java",
+    "extension.description": "Popular extensions for Java development that provides Java IntelliSense, debugging, testing, Maven/Gradle support, project management and more",
+    "shortcuts.projectSettings": "$(project) Open Project Settings",
+    "shortcuts.helpCenter": "$(info) Open Help Center",
+    "walkthrough.java.runtime.title": "Get your runtime ready",
+    "walkthrough.java.projects.title": "Explore your projects",
+    "walkthrough.java.projects.altText": "Project Explorer",
+    "walkthrough.java.projects.inactive.title": "Explore your project",
+    "walkthrough.java.codeActions.title": "View code actions and source actions",
+    "walkthrough.java.codeActions.altText": "Code actions and source actions",
+    "walkthrough.java.debugAndTest.title": "Launch, debug and test",
+    "walkthrough.java.debugAndTest.altText": "Launch, debug and test",
+    "walkthrough.java.extensions.title": "Extensions for additional tools and frameworks",
+    "walkthrough.java.extensions.altText": "Extensions",
+    "walkthrough.java.more.title": "Explore more Java resources",
+    "walkthrough.java.more.altText": "Explore more Java resources",
+    "commands.installJdk.title": "Install New JDK",
+    "commands.welcome.title": "Help Center",
+    "commands.classpathConfiguration.title": "Configure Classpath",
+    "commands.projectSettings.title": "Open Project Settings",
+    "commands.overview.title": "Overview",
+    "commands.showReleaseNotes.title": "Show Release Notes",
+    "commands.runtime.title": "Configure Java Runtime",
+    "commands.gettingStarted.title": "Tips for Beginners",
+    "commands.extGuide.title": "Extensions Guide",
+    "commands.formatterSettings.title": "Open Java Formatter Settings with Preview",
+    "commands.formatterSettings.showTextEditor.title": "Open Text Editor",
+    "configuration.firstView.auto": "Automatically pick the first experience view",
+    "configuration.firstView.overview": "Present the Java Overview page",
+    "configuration.firstView.gettingStarted": "Present the Java Beginner Tips page",
+    "configuration.firstView.welcome": "Present the Java Help Center page",
+    "configuration.firstView.none": "Do not show any view",
+    "configuration.firstView.description": "Sets the default view which is presented during the first use.",
+    "configuration.showReleaseNotes.description": "Show release notes of Extension Pack for Java on startup.",
+    "configuration.collectErrorLog.description": "Whether to send back detailed information from error logs for diagnostic purpose.",
+    "customEditors.formatterSettings.displayName": "Java Formatter Settings Editor"
+}

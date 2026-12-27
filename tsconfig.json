@@ -6,7 +6,7 @@
     "lib": [
       "ES2022"
     ],
-    "outDir": "out",
+    "outDir": "dist",
     "rootDir": "src",
     "sourceMap": true,
     "strict": true,

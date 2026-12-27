@@ -1,0 +1,41 @@
+{
+  "name": "java-oneshot",
+  "displayName": "Java OneShot",
+  "description": "A VS Code extension for Java OneShot.",
+  "version": "0.0.1",
+  "publisher": "local",
+  "private": true,
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onCommand:java-oneshot.helloWorld"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "java-oneshot.helloWorld",
+        "title": "Java OneShot: Hello World"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile && npm run lint",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src",
+    "lint:fix": "eslint src --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.96.0",
+    "eslint": "^10.17.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.77.0"
+  }
+}

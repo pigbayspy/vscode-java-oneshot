@@ -13,6 +13,7 @@ out/**
 **/*.tsx
 **/*.vsix
 .gitignore
+AGENTS.md
 tsconfig.json
 eslint.config.mjs
 modules/*/scripts/**

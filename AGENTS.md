@@ -1,0 +1,121 @@
+# Java OneShot 工程说明
+
+## 目标与边界
+
+Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-oneshot`。它整合 Java 语言支持、项目管理、Maven、Gradle、调试、测试和配置界面；运行这些内置功能时，不安装或激活原来的七个 Java 扩展。
+
+保留 JDT LS、Java Debug Server、JUnit/TestNG 运行器、JaCoCo、Gradle 服务和各 JDT LS 插件等原生组件。前端代码以 TypeScript 为主，不为了形式统一而重写已经稳定的原生组件。
+
+当前自动化覆盖编译、清单、内部 API、原生文件和 VSIX 内容检查。没有 `code` 命令的环境不能完成 Extension Host 运行验收，不能用静态检查代替真实 Java 项目中的导入、运行、调试和测试验收。
+
+## 目录结构
+
+- `src/extension.ts`：唯一扩展入口，按固定顺序激活模块，并统一执行反向停用。
+- `src/moduleRegistry.ts`：准备模块记录、解析或拒绝激活 Promise、维护 API 与生命周期状态。
+- `modules/shared/internalApi.js`：打入各 Webpack bundle 的轻量兼容层；通过 `globalThis` 上的 `Symbol.for('java-oneshot.module-registry.v1')` 共享注册表。
+- `modules/language`：Red Hat Java 语言支持与内置 JDT LS。
+- `modules/project`：Java 项目资源管理器。
+- `modules/maven`：Maven 项目、目标和 archetype。
+- `modules/gradle`：Gradle 任务、BSP、构建服务和测试委托。
+- `modules/debug`：Java 调试器与语言模型调试工具。
+- `modules/test`：JUnit/TestNG 测试和测试运行器。
+- `modules/help`：欢迎页、运行时、格式化和项目设置界面。
+- `native`：固定提交的原生组件源码与构建产物记录。
+- `scripts`：清单合并、前端/原生构建和校验工具。
+
+七个功能模块保留各自的 `package-lock.json`、TypeScript 和 Webpack 配置。不要直接用一个根 `node_modules` 假设替换模块锁文件。
+
+## 内部 API 规则
+
+原扩展 ID 在兼容层中只是内部模块键，不表示外部依赖：
+
+| 模块 | 内部兼容 ID |
+| --- | --- |
+| language | `redhat.java` |
+| project | `vscjava.vscode-java-dependency` |
+| maven | `vscjava.vscode-maven` |
+| gradle | `vscjava.vscode-gradle` |
+| debug | `vscjava.vscode-java-debug` |
+| test | `vscjava.vscode-java-test` |
+| help | `vscjava.vscode-java-pack` |
+
+内置模块之间必须使用 `modules/shared/internalApi.js` 的 `getInternalExtension()`，不得恢复为 `vscode.extensions.getExtension()`。兼容对象保留原模块需要的 `activate()`、`exports`、`isActive`、`packageJSON`、`extensionPath` 和 `extensionUri`。
+
+`prepareModules()` 在激活任何模块前创建全部记录，因此较晚激活的模块也可以被等待。主入口在模块激活完成后解析对应 Promise；失败时拒绝 Promise，同时继续隔离其他模块的激活失败。
+
+内部 `javaExtensions` 必须来自根清单中实际收集的 `modules/<name>/server/` 路径。各上游模块原始清单可能包含构建目录或旧版本文件名，不能直接用于运行时加载。
+
+Copilot、Spring Initializr、XML、References View 等可选第三方能力仍使用 VS Code 扩展 API，并保持可选；它们不是 Java OneShot 核心功能的安装前提。
+
+所有内置模块共享根扩展的工作区存储。不要再通过 `.. / redhat.java` 等兄弟目录推导语言服务存储位置。
+
+## 清单维护
+
+根 `package.json` 由 `scripts/merge-manifests.mjs` 合并，原生脚本随后根据真实收集结果重写 `contributes.javaExtensions`。
+
+修改模块贡献后按以下顺序刷新：
+
+```bash
+node scripts/merge-manifests.mjs
+node scripts/build-native.mjs --only=
+npm run validate:manifest
+```
+
+不要在根清单中添加 `extensionPack` 或 `extensionDependencies`。新增命令、配置或视图时同时检查资源路径、NLS、命令冲突和激活事件。
+
+`native/versions.json` 固定上游源码提交和构建 JDK；`native/artifacts.json` 记录原生发行文件的 SHA-256。升级原生组件时必须一起更新版本记录并重新收集、校验，不要只替换 JAR。
+
+## 安装依赖
+
+需要 Node.js 20 或 22+，当前 CI 使用 Node.js 22。纯前端编译和 CI 不需要 JDK；完整原生及发行构建需要 JDK 25。原生脚本优先读取 `JAVA_HOME`，也支持 `.toolchain/jdk-25*`。
+
+```bash
+npm ci
+for module in language debug test maven gradle project help; do
+  npm ci --prefix "modules/$module"
+done
+```
+
+依赖缓存位于 `.cache/npm`，Maven 和 Gradle 缓存分别位于 `.cache/m2` 与 `.cache/gradle`。这些目录以及各模块 `node_modules` 不应提交。
+
+## 常用命令
+
+```bash
+# 根入口、全部七个前端模块
+npm run compile
+
+# 只构建指定模块
+node scripts/build-modules.mjs --only=language,debug,test
+
+# 内部 API 与独立性回归测试
+npm run test:internal
+
+# 根工程 ESLint
+npm run lint
+
+# 清单、前端产物、原生文件及 SHA-256
+npm run validate:manifest
+npm run validate:build
+npm run validate:native
+
+# 完整原生重建，耗时且需要下载 Maven/Gradle 依赖
+npm run build:native
+
+# 不重新编译，仅收集清单和哈希；仍需可用 JDK 25
+node scripts/build-native.mjs --only=
+
+# 生成 VSIX
+npm run package:vsix
+```
+
+`build-native.mjs` 支持的选择项为 `jdtls`、`jdtls-collect`、`debug`、`test`、`maven`、`project`、`gradle-proto`、`gradle-build-server`、`gradle-services`、`gradle-importer`。
+
+## 修改与验收要求
+
+1. 修改前先检查 `git status`，不要覆盖或提交用户未要求的改动，也不要修改工作区中的七个原始上游仓库。
+2. 根入口或共享兼容层改动后运行 `npm run test:internal` 和完整 `npm run compile`。
+3. 模块改动至少构建对应模块；交付前执行完整编译、`npm run lint`、`npm run validate:build` 和 `git diff --check`。
+4. 原生文件或清单变化后执行 `npm run validate:native`，并检查 VSIX 内 34 个 `javaExtensions` 路径全部存在。
+5. VSIX 不提交到 Git。不得把嵌套 `node_modules`、源码缓存或重复 JUnit core/runtime JAR 打入安装包。
+6. 保持模块激活失败隔离和反向停用；避免在模块激活路径中引入无法解析的等待循环。
+7. GitHub Actions 执行前端依赖安装、lint、内部 API 测试、完整编译和清单/构建校验。原生重建和 Extension Host 验收需要额外的显式环境，不要假装当前 CI 已覆盖它们。

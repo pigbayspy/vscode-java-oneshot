@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: TypeScript and manifest validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            modules/*/package-lock.json
+
+      - name: Install bootstrap dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install module dependencies
+        run: |
+          for module in language debug test maven gradle project help; do
+            echo "Installing modules/$module"
+            npm ci --prefix "modules/$module" --no-audit --no-fund
+          done
+
+      - name: Check formatting and lint
+        run: |
+          git diff --check
+          npm run lint
+
+      - name: Test internal module APIs
+        run: npm run test:internal
+
+      - name: Compile all extension modules
+        run: npm run compile
+
+      - name: Validate merged manifest and frontend outputs
+        run: |
+          npm run validate:manifest
+          npm run validate:build

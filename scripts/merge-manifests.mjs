@@ -101,6 +101,18 @@ function deduplicate(items) {
   });
 }
 
+// VS Code 1.74+ derives these events from our merged contribution declarations.
+// Keep generic onLanguage and other events that have no contribution equivalent.
+function isImplicitActivationEvent(event) {
+  return event.startsWith('onCommand:')
+    || event.startsWith('onLanguage:')
+    || event === 'onDebugInitialConfigurations'
+    || event.startsWith('onDebugResolve:')
+    || event.startsWith('onLanguageModelTool:')
+    || event.startsWith('onWebviewPanel:')
+    || event.startsWith('onWalkthrough:');
+}
+
 const manifests = moduleNames.map((name) => ({
   name,
   manifest: readJson(path.join(root, 'modules', name, 'package.json')),
@@ -137,7 +149,8 @@ const merged = {
     request: 'onDemand',
     description: 'Java OneShot may require workspace trust to build, run and debug Java code.',
   },
-  activationEvents: deduplicate(manifests.flatMap(({ manifest }) => manifest.activationEvents ?? [])),
+  activationEvents: deduplicate(manifests.flatMap(({ manifest }) => manifest.activationEvents ?? []))
+    .filter((event) => !isImplicitActivationEvent(event)),
   main: './dist/extension.js',
   contributes: {},
   scripts: {

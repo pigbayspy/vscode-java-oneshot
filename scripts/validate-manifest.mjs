@@ -29,6 +29,16 @@ assert(!manifest.extensionPack, 'extensionPack must not be present.');
 assert(!manifest.extensionDependencies, 'extensionDependencies must not be present.');
 assert(!manifest.contributes?.commands?.some((item) => item.command === 'java-oneshot.helloWorld'), 'Scaffold command remains.');
 assert(manifest.activationEvents.length === new Set(manifest.activationEvents).size, 'Duplicate activation events.');
+for (const event of manifest.activationEvents) {
+  const implicit = event.startsWith('onCommand:')
+    || event.startsWith('onLanguage:')
+    || event === 'onDebugInitialConfigurations'
+    || event.startsWith('onDebugResolve:')
+    || event.startsWith('onLanguageModelTool:')
+    || event.startsWith('onWebviewPanel:')
+    || event.startsWith('onWalkthrough:');
+  assert(!implicit, `Activation event is generated from contributions: ${event}`);
+}
 
 const commands = manifest.contributes?.commands ?? [];
 for (const id of duplicates(commands.map((item) => item.command))) {

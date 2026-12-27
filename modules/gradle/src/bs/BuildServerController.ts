@@ -120,7 +120,7 @@ export class BuildServerController implements Disposable {
                         if (action === selection) {
                             // generate a flag file to make it a clean reload.
                             // https://github.com/redhat-developer/vscode-java/blob/d02cf8ecfee1f3f528770a51ada825d522356967/src/settings.ts#L46
-                            const jlsWorkspacePath = path.resolve(storagePath, "..", "redhat.java", "jdt_ws");
+                            const jlsWorkspacePath = path.resolve(storagePath, "jdt_ws");
                             await fse.ensureDir(jlsWorkspacePath);
                             const flagFile = path.resolve(jlsWorkspacePath, ".cleanWorkspace");
                             await fse.writeFile(flagFile, "");

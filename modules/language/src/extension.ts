@@ -8,7 +8,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as semver from 'semver';
 import {
-	CodeAction, CodeActionContext, commands, CompletionItem, ConfigurationTarget, Diagnostic, env, EventEmitter, ExtensionContext, extensions,
+	CodeAction, CodeActionContext, commands, CompletionItem, ConfigurationTarget, Diagnostic, env, EventEmitter, ExtensionContext,
 	InputBoxOptions, Location, MarkdownString, RelativePattern,
 	SnippetString, SnippetTextEdit, TextDocument, TextEditorRevealType, UIKind, Uri, ViewColumn, window, workspace, WorkspaceConfiguration
 } from 'vscode';
@@ -30,7 +30,7 @@ import { cleanupLombokCache } from "./lombokSupport";
 import { markdownPreviewProvider } from "./markdownPreviewProvider";
 import { OutputInfoCollector } from './outputInfoCollector';
 import { pasteFile } from './pasteAction';
-import { collectJavaExtensions, getBundlesToReload, getShortcuts, IJavaShortcut, isContributedPartUpdated } from './plugin';
+import { collectJavaExtensions, getBundlesToReload, getJavaExtensions, getShortcuts, IJavaShortcut, isContributedPartUpdated } from './plugin';
 import { Deferred } from './promiseUtil';
 import { CleanupRequest } from './protocol';
 import { fixJdtSchemeHoverLinks, registerClientProviders } from './providerDispatcher';
@@ -241,7 +241,7 @@ export async function activate(context: ExtensionContext): Promise<ExtensionAPI>
 			configurationSection: ['java', 'editor.insertSpaces', 'editor.tabSize', "files.associations"],
 		},
 		initializationOptions: {
-			bundles: collectJavaExtensions(extensions.all),
+			bundles: collectJavaExtensions(getJavaExtensions()),
 			workspaceFolders: workspace.workspaceFolders ? workspace.workspaceFolders.map(f => f.uri.toString()) : null,
 			settings: { java: javaConfig },
 			extendedClientCapabilities: {
@@ -625,7 +625,7 @@ async function postExtensionStartInit(
 
 	context.subscriptions.push(commands.registerCommand(Commands.OPEN_LOGS, () => openLogs()));
 
-	context.subscriptions.push(commands.registerCommand(Commands.OPEN_FORMATTER, async () => openFormatter(context.extensionPath)));
+	context.subscriptions.push(commands.registerCommand(Commands.OPEN_FORMATTER, async () => openFormatter(context.globalStorageUri.fsPath)));
 	context.subscriptions.push(commands.registerCommand(Commands.OPEN_FILE, async (uri: string) => {
 		const parsedUri = Uri.parse(uri);
 		const editor = await window.showTextDocument(parsedUri);
@@ -759,7 +759,7 @@ async function postExtensionStartInit(
 				// Poll every ~100ms (timeout after 1s) and check whether contributing javaExtensions have changed.
 				const intervalId = setInterval(() => {
 					const existingJavaExtensions = clientOptions.initializationOptions.bundles;
-					clientOptions.initializationOptions.bundles = collectJavaExtensions(extensions.all);
+					clientOptions.initializationOptions.bundles = collectJavaExtensions(getJavaExtensions());
 					if (++pollingCount >= 10 || isContributedPartUpdated(existingJavaExtensions, clientOptions.initializationOptions.bundles)) {
 						clearInterval(intervalId);
 						commands.executeCommand(Commands.SWITCH_SERVER_MODE, ServerMode.standard, true);
@@ -1087,7 +1087,7 @@ function openLogFile(logFile, openingFailureWarning: string, column: ViewColumn 
 		});
 }
 
-async function openFormatter(extensionPath) {
+async function openFormatter(storagePath) {
 	const formatterUrl: string = getJavaConfiguration().get('format.settings.url');
 	if (formatterUrl && formatterUrl.length > 0) {
 		if (isRemote(formatterUrl)) {
@@ -1107,18 +1107,18 @@ async function openFormatter(extensionPath) {
 		file = path.join(workspace.workspaceFolders[0].uri.fsPath, fileName);
 		relativePath = fileName;
 	} else {
-		const root = path.join(extensionPath, '..', 'redhat.java');
+		const root = storagePath;
 		ensureExists(root);
 		file = path.join(root, fileName);
 	}
 	if (!fs.existsSync(file)) {
-		await promptAndGenerateFormatterSettings(extensionPath, file, relativePath);
+		await promptAndGenerateFormatterSettings(storagePath, file, relativePath);
 	} else {
 		if (formatterUrl) {
 			getJavaConfiguration().update('format.settings.url', (relativePath !== null ? relativePath : file), global);
 			openDocument(file);
 		} else {
-			await promptAndGenerateFormatterSettings(extensionPath, file, relativePath);
+			await promptAndGenerateFormatterSettings(storagePath, file, relativePath);
 		}
 	}
 }
@@ -1164,7 +1164,7 @@ function isRemote(f) {
  * java.format.settings.url is only updated once the file is actually written, not before, so a
  * failed write never leaves the setting pointing at a file that doesn't exist.
  */
-async function promptAndGenerateFormatterSettings(extensionPath, formatterUrl, relativePath) {
+async function promptAndGenerateFormatterSettings(storagePath, formatterUrl, relativePath) {
 	const options: InputBoxOptions = {
 		value: (relativePath ? relativePath : formatterUrl),
 		prompt: 'please enter URL or Path:',
@@ -1188,7 +1188,7 @@ async function promptAndGenerateFormatterSettings(extensionPath, formatterUrl, r
 			target = path.join(workspace.workspaceFolders[0].uri.fsPath, fileName);
 			targetRelativePath = fileName;
 		} else {
-			const root = path.join(extensionPath, '..', 'redhat.java');
+			const root = storagePath;
 			ensureExists(root);
 			target = path.join(root, fileName);
 		}

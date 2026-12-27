@@ -87,6 +87,8 @@ interface IProjectType {
     metadata: IProjectTypeMetadata;
 }
 
+import { getInternalExtension } from "../../../shared/internalApi";
+
 interface IProjectTypeMetadata {
     type: ProjectType;
     extensionId: string;
@@ -117,7 +119,7 @@ async function ensureExtension(typeName: string, metaData: IProjectTypeMetadata)
         return true;
     }
 
-    const extension: Extension<any> | undefined = extensions.getExtension(metaData.extensionId);
+    const extension: Extension<any> | undefined = getInternalExtension(metaData.extensionId) ?? extensions.getExtension(metaData.extensionId);
     if (extension === undefined) {
         await promptInstallExtension(typeName, metaData);
         return false;

@@ -10,6 +10,7 @@ import * as vscode from "vscode";
 import { sendInfo } from "vscode-extension-telemetry-wrapper";
 import { LSDaemon } from "./daemon";
 import { activatingTimestamp } from "../extension";
+import { getInternalExtension } from "../../../shared/internalApi";
 const execFile = promisify(cp.execFile);
 
 interface IJdtlsMetadata {
@@ -30,7 +31,7 @@ export class ProcessWatcher {
    }
 
    public async start(): Promise<boolean> {
-      const javaExt = vscode.extensions.getExtension("redhat.java");
+      const javaExt = getInternalExtension("redhat.java");
       if (!javaExt) {
          return false;
       }
@@ -180,7 +181,7 @@ function parseJdtlsJps(jdtlsJpsLine: string): IJdtlsMetadata {
    const spaceIdx = jdtlsJpsLine.indexOf(" ");
    const pid = jdtlsJpsLine.slice(0, spaceIdx);
    const cmd = jdtlsJpsLine.slice(spaceIdx + 1);
-   const res = cmd.match(/-XX:HeapDumpPath=(.*(redhat.java|vscodesws_[0-9a-f]{5}))/);
+   const res = cmd.match(/-XX:HeapDumpPath=(.*(redhat.java|local.java-oneshot|vscodesws_[0-9a-f]{5}))/);
    let workspace;
    if (res && res[1]) {
       workspace = res[1];

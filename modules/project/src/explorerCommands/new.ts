@@ -4,7 +4,7 @@
 import * as fse from "fs-extra";
 import { userInfo } from "os";
 import * as path from "path";
-import { commands, Extension, extensions, languages, Position, QuickPickItem, QuickPickItemKind, SnippetString, TextEditor, Uri,
+import { commands, Extension, languages, Position, QuickPickItem, QuickPickItemKind, SnippetString, TextEditor, Uri,
     window, workspace, WorkspaceEdit, WorkspaceFolder } from "vscode";
 import { Commands, PrimaryTypeNode } from "../../extension.bundle";
 import { ExtensionName } from "../constants";
@@ -13,6 +13,7 @@ import { DataNode } from "../views/dataNode";
 import { resourceRoots } from "../views/packageRootNode";
 import { checkJavaQualifiedName } from "./utility";
 import { sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 // tslint:disable no-var-requires
 const stringInterpolate = require("fmtr");
@@ -299,7 +300,7 @@ async function newUntitledJavaFile(): Promise<void> {
 }
 
 function isLanguageServerReady(): boolean {
-    const javaLanguageSupport: Extension<any> | undefined = extensions.getExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
+    const javaLanguageSupport: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
     if (!javaLanguageSupport || !javaLanguageSupport.isActive) {
         return false;
     }

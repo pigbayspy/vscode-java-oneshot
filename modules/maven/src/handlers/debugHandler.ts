@@ -4,6 +4,7 @@
 import { default as getPort } from "get-port";
 import * as net from "net";
 import * as vscode from "vscode";
+import { getInternalExtension } from "../../../shared/internalApi";
 import { createUuid } from "vscode-extension-telemetry-wrapper";
 import { PluginGoal } from "../explorer/model/PluginGoal";
 import { Settings } from "../Settings";
@@ -74,7 +75,7 @@ async function debug({ command, pomfile, projectName }: IDebugOptions): Promise<
 }
 
 function isJavaDebuggerEnabled(): boolean {
-    const javaDebuggerExtension: vscode.Extension<any> | undefined = vscode.extensions.getExtension("vscjava.vscode-java-debug");
+    const javaDebuggerExtension: vscode.Extension<any> | undefined = getInternalExtension("vscjava.vscode-java-debug");
     return javaDebuggerExtension !== undefined;
 }
 

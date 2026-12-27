@@ -5,6 +5,7 @@ import { compareVersions } from "compare-versions";
 import * as path from "path";
 import * as vscode from "vscode";
 import { ToolingRuntimeInfo } from "../types";
+import { getInternalExtension } from "../../../../shared/internalApi";
 
 const expandHomeDir = require("expand-home-dir");
 
@@ -16,7 +17,7 @@ export interface RequirementsData {
 }
 
 export function getRequiredJdkVersion(): number {
-    const javaExt = vscode.extensions.getExtension("redhat.java");
+    const javaExt = getInternalExtension("redhat.java");
     // Installation guidance uses the current release's minimum when the extension is absent.
     if (!javaExt || compareVersions(javaExt.packageJSON.version, "1.57.0") >= 0) {
         return 25;
@@ -41,7 +42,7 @@ export function getRequiredJdkVersion(): number {
 export function getToolingRuntimeInfo(): ToolingRuntimeInfo {
     const requiredJdkVersion = getRequiredJdkVersion();
     const info: ToolingRuntimeInfo = { requiredJdkVersion };
-    const javaExt = vscode.extensions.getExtension<{ javaRequirement?: RequirementsData; status?: string }>("redhat.java");
+    const javaExt = getInternalExtension<{ javaRequirement?: RequirementsData; status?: string }>("redhat.java");
     if (!javaExt) {
         info.javaHomeWarning = vscode.l10n.t("Language Support for Java (redhat.java) is unavailable. Check that it is installed and enabled.");
         return info;

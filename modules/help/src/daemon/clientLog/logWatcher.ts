@@ -15,7 +15,7 @@ export class ClientLogWatcher {
     constructor(daemon: LSDaemon) {
         this.context = daemon.context;
         if (this.context.storageUri) {
-            this.javaExtensionRoot = vscode.Uri.joinPath(this.context.storageUri, "..", "redhat.java");
+            this.javaExtensionRoot = this.context.storageUri;
         }
     }
 

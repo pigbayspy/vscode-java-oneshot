@@ -9,6 +9,7 @@ import { getExpService } from "../exp";
 import { TreatmentVariables } from "../exp/TreatmentVariables";
 import { workspace } from "vscode";
 import * as hdr from "hdr-histogram-js";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 const delay = promisify(setTimeout);
 
@@ -24,7 +25,7 @@ export async function initDaemon(context: vscode.ExtensionContext) {
 }
 
 async function checkJavaExtActivated(context: vscode.ExtensionContext): Promise<boolean> {
-   const javaExt = vscode.extensions.getExtension("redhat.java");
+   const javaExt = getInternalExtension("redhat.java");
    if (!javaExt) {
       return false;
    }

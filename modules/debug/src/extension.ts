@@ -5,6 +5,7 @@ import * as compareVersions from "compare-versions";
 import * as _ from "lodash";
 import * as path from "path";
 import * as vscode from "vscode";
+import { getInternalExtension } from "../../shared/internalApi";
 import { dispose as disposeTelemetryWrapper, initializeFromJsonFile, instrumentOperation,
     instrumentOperationAsVsCodeCommand, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
 import * as commands from "./commands";
@@ -120,7 +121,7 @@ async function registerLanguageModelToolsWhenReady(context: vscode.ExtensionCont
         return;
     }
 
-    const javaExt = vscode.extensions.getExtension("redhat.java");
+    const javaExt = getInternalExtension("redhat.java");
     if (!javaExt) {
         return;
     }
@@ -410,7 +411,7 @@ function launchTesting(uri: vscode.Uri, noDebug: boolean, progressReporter: IPro
 }
 
 function getTestExtensionVersion(): string {
-    const extension: vscode.Extension<any> | undefined = vscode.extensions.getExtension("vscjava.vscode-java-test");
+    const extension: vscode.Extension<any> | undefined = getInternalExtension("vscjava.vscode-java-test");
     return extension?.packageJSON.version || "0.0.0";
 }
 

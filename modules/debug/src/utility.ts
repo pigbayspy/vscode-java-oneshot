@@ -6,6 +6,7 @@ import { sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wr
 import { Type } from "./javaLogger";
 import { IMainClassOption, resolveMainClass } from "./languageServerPlugin";
 import { IProgressReporter } from "./progressAPI";
+import { getInternalExtension } from "../../shared/internalApi";
 
 const TROUBLESHOOTING_LINK = "https://github.com/Microsoft/vscode-java-debug/blob/master/Troubleshooting.md";
 const LEARN_MORE = "Learn More";
@@ -172,7 +173,7 @@ export async function getJavaHome(): Promise<string> {
 }
 
 export function getJavaExtensionAPI(progressReporter?: IProgressReporter): Thenable<any> {
-    const extension = vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    const extension = getInternalExtension(JAVA_EXTENSION_ID);
     if (!extension) {
         throw new JavaExtensionNotEnabledError("VS Code Java Extension is not enabled.");
     }
@@ -197,7 +198,7 @@ export function getJavaExtensionAPI(progressReporter?: IProgressReporter): Thena
 }
 
 export function getJavaExtension(): vscode.Extension<any> | undefined {
-    return vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    return getInternalExtension(JAVA_EXTENSION_ID);
 }
 
 export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscode.Disposable {
@@ -208,7 +209,7 @@ export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscod
             return true;
         }
         try {
-            const extension = vscode.extensions.getExtension<T>(JAVA_EXTENSION_ID);
+            const extension = getInternalExtension<T>(JAVA_EXTENSION_ID);
             if (!extension?.isActive) {
                 return false;
             }
@@ -241,12 +242,12 @@ export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscod
 }
 
 export function isJavaExtEnabled(): boolean {
-    const javaExt = vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    const javaExt = getInternalExtension(JAVA_EXTENSION_ID);
     return !!javaExt;
 }
 
 export function isJavaExtActivated(): boolean {
-    const javaExt = vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    const javaExt = getInternalExtension(JAVA_EXTENSION_ID);
     return !!javaExt && javaExt.isActive;
 }
 
@@ -344,7 +345,7 @@ export async function searchMainMethodsWithProgress(uri?: vscode.Uri): Promise<I
 }
 
 async function isImportingProjects(): Promise<boolean> {
-    const extension = vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    const extension = getInternalExtension(JAVA_EXTENSION_ID);
     if (!extension) {
         return false;
     }

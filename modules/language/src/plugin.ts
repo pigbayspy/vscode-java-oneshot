@@ -7,6 +7,14 @@ import { Commands } from './commands';
 import { extensions } from 'vscode';
 import { getServerHome } from './javaServerStarter';
 import { logger } from './log';
+import { getInternalExtension, getInternalExtensions, isInternalExtension } from '../../shared/internalApi';
+
+export function getJavaExtensions(): readonly vscode.Extension<any>[] {
+	return [
+		...getInternalExtensions(),
+		...extensions.all.filter(extension => !isInternalExtension(extension.id)),
+	];
+}
 
 export let existingExtensions: Array<string> = [];
 export let buildFilePatterns: Array<string> = [];
@@ -22,11 +30,11 @@ export interface IJavaShortcut {
 export function getShortcuts(): Array<IJavaShortcut> {
 	if (javaShortcuts === undefined) {
 		javaShortcuts = [];
-		const selfOwnedShortcuts = getShortcutsRegistration(extensions.getExtension(EXTENSION_ID));
+		const selfOwnedShortcuts = getShortcutsRegistration(getInternalExtension(EXTENSION_ID));
 		if (selfOwnedShortcuts) {
 			javaShortcuts.push(...selfOwnedShortcuts);
 		}
-		for (const extension of extensions.all) {
+		for (const extension of getJavaExtensions()) {
 			if (extension.id === EXTENSION_ID) {
 				continue;
 			}
@@ -140,7 +148,7 @@ export function collectBuildFilePattern(extensions: readonly vscode.Extension<an
 
 export function getBundlesToReload(): string[] {
 	const previousContributions: string[] = [...existingExtensions];
-	const currentContributions = collectJavaExtensions(extensions.all);
+	const currentContributions = collectJavaExtensions(getJavaExtensions());
 	if (isContributedPartUpdated(previousContributions, currentContributions)) {
 		return currentContributions;
 	}
@@ -193,7 +201,7 @@ export function isContributedPartUpdated(oldContributedPart: Array<string>, newC
 
 export function getContributedBuildTools(): IBuildTool[] {
 	const buildTypes: IBuildTool[] = [];
-	for (const extension of extensions.all) {
+	for (const extension of getJavaExtensions()) {
 		const javaBuildTools: IBuildTool[] = extension.packageJSON.contributes?.javaBuildTools;
 		if (!Array.isArray(javaBuildTools)) {
 			continue;

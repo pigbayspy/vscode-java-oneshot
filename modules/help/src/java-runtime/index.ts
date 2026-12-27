@@ -10,6 +10,7 @@ import { getProjectNameFromUri, getProjectType } from "../utils/jdt";
 import { JavaRuntimeData, JavaRuntimeEntry, ProjectRuntimeEntry } from "./types";
 import { sourceLevelDisplayName } from "./utils/misc";
 import { getRequiredJdkVersion, getToolingRuntimeInfo } from "./utils/upstreamApi";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 let javaRuntimeView: vscode.WebviewPanel | undefined;
 let javaHomes: IJavaRuntime[];
@@ -155,7 +156,7 @@ async function initializeJavaRuntimeView(context: vscode.ExtensionContext, webvi
   }
 
   let classpathListener: vscode.Disposable | undefined;
-  const javaExt = vscode.extensions.getExtension("redhat.java");
+  const javaExt = getInternalExtension("redhat.java");
   if (javaExt?.isActive && javaExt.exports?.onDidClasspathUpdate) {
     const onDidClasspathUpdate: vscode.Event<vscode.Uri> = javaExt.exports.onDidClasspathUpdate;
     classpathListener = onDidClasspathUpdate(() => {
@@ -277,7 +278,7 @@ async function addProjectRuntime(result: ProjectRuntimeResult, rootPath: string,
 
 async function getProjectRuntimesFromPM(): Promise<ProjectRuntimeResult> {
   const result: ProjectRuntimeResult = { entries: [], errors: [] };
-  const projectManagerExt = vscode.extensions.getExtension("vscjava.vscode-java-dependency");
+  const projectManagerExt = getInternalExtension("vscjava.vscode-java-dependency");
   if (vscode.workspace.workspaceFolders && projectManagerExt && projectManagerExt.isActive) {
     for (const wf of vscode.workspace.workspaceFolders) {
       const folderUri = wf.uri.toString();
@@ -298,7 +299,7 @@ async function getProjectRuntimesFromPM(): Promise<ProjectRuntimeResult> {
 
 async function getProjectRuntimesFromLS(): Promise<ProjectRuntimeResult> {
   const result: ProjectRuntimeResult = { entries: [], errors: [] };
-  const javaExt = vscode.extensions.getExtension("redhat.java");
+  const javaExt = getInternalExtension("redhat.java");
   if (javaExt && javaExt.isActive) {
     try {
       const projects = await vscode.commands.executeCommand<string[]>(
@@ -315,7 +316,7 @@ async function getProjectRuntimesFromLS(): Promise<ProjectRuntimeResult> {
 }
 
 async function getRuntimeSpec(projectRootUri: string) {
-  const javaExt = vscode.extensions.getExtension("redhat.java");
+  const javaExt = getInternalExtension("redhat.java");
   if (!javaExt?.isActive || typeof javaExt.exports?.getProjectSettings !== "function") {
     throw new RuntimeInventoryError("Project settings are not available from redhat.java.",
       vscode.l10n.t("Project settings are not available from redhat.java."));

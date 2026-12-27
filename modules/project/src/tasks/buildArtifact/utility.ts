@@ -3,7 +3,7 @@
 
 import { EOL, platform } from "os";
 import { posix, win32 } from "path";
-import { commands, Extension, extensions, QuickInputButtons, QuickPick, QuickPickItem, Uri, window } from "vscode";
+import { commands, Extension, QuickInputButtons, QuickPick, QuickPickItem, Uri, window } from "vscode";
 import { sendOperationError } from "vscode-extension-telemetry-wrapper";
 import { Commands } from "../../commands";
 import { GenerateJarExecutor } from "./GenerateJarExecutor";
@@ -11,6 +11,7 @@ import { IExportJarStepExecutor } from "./IExportJarStepExecutor";
 import { IStepMetadata } from "./IStepMetadata";
 import { ResolveJavaProjectExecutor } from "./ResolveJavaProjectExecutor";
 import { ResolveMainClassExecutor } from "./ResolveMainClassExecutor";
+import { getInternalExtension } from "../../../../shared/internalApi";
 
 export enum ExportJarStep {
     ResolveJavaProject = "Resolve Java Project",
@@ -137,7 +138,7 @@ export function toWinPath(inputPath: string): string {
 }
 
 export async function getExtensionApi(): Promise<any> {
-    const extension: Extension<any> | undefined = extensions.getExtension("redhat.java");
+    const extension: Extension<any> | undefined = getInternalExtension("redhat.java");
     if (extension === undefined) {
         throw new Error("Language Support for Java(TM) by Red Hat isn't running, the export process will be aborted.");
     }

@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import { getInternalExtension } from "../../../shared/internalApi";
 import {
     TestRunner,
     TestItemStatusChangeEvent,
@@ -87,7 +88,7 @@ export class GradleTestRunner implements TestRunner {
         const args = [...(context.testConfig?.args ?? [])];
         const vmArgs = context.testConfig?.vmArgs;
         const env = context.testConfig?.env;
-        const isDebug = context.isDebug && !!vscode.extensions.getExtension("vscjava.vscode-java-debug");
+        const isDebug = context.isDebug && !!getInternalExtension("vscjava.vscode-java-debug");
         let debugPort = -1;
         let testInitScriptPath: string | undefined;
         if (isDebug) {
@@ -196,7 +197,7 @@ export class GradleTestRunner implements TestRunner {
             .filter((a) => a.length > 0);
         const envVars: Record<string, string> = context.testConfig?.env ?? {};
 
-        const isDebug = context.isDebug && !!vscode.extensions.getExtension("vscjava.vscode-java-debug");
+        const isDebug = context.isDebug && !!getInternalExtension("vscjava.vscode-java-debug");
         let debugPort = -1;
         if (isDebug) {
             debugPort = await getPort();

@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import * as path from 'path';
-import { commands, ConfigurationChangeEvent, DebugConfiguration, Event, Extension, ExtensionContext, extensions, TestItem, TestRunProfileKind, TextDocument, TextDocumentChangeEvent, TextEditor, Uri, window, workspace } from 'vscode';
+import { commands, ConfigurationChangeEvent, DebugConfiguration, Event, Extension, ExtensionContext, TestItem, TestRunProfileKind, TextDocument, TextDocumentChangeEvent, TextEditor, Uri, window, workspace } from 'vscode';
 import { dispose as disposeTelemetryWrapper, initializeFromJsonFile, instrumentOperation, instrumentOperationAsVsCodeCommand } from 'vscode-extension-telemetry-wrapper';
 import { navigateToTestOrTarget } from './commands/navigation/navigationCommands';
 import { generateTests } from './commands/generationCommands';
@@ -21,6 +21,7 @@ import { enableTests } from './commands/testDependenciesCommands';
 import { testRunnerService } from './controller/testRunnerService';
 import { TestRunner } from './java-test-runner.api';
 import { parsePartsFromTestId, parseTestIdFromParts } from './utils/testItemUtils';
+import { getInternalExtension } from '../../shared/internalApi';
 
 export let extensionContext: ExtensionContext;
 let componentsRegistered: boolean = false;
@@ -53,7 +54,7 @@ export async function deactivate(): Promise<void> {
 }
 
 async function doActivate(_operationId: string, context: ExtensionContext): Promise<void> {
-    const javaLanguageSupport: Extension<any> | undefined = extensions.getExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
+    const javaLanguageSupport: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
     if (javaLanguageSupport?.isActive) {
         const extensionApi: any = javaLanguageSupport.exports;
         if (!extensionApi) {
@@ -95,7 +96,7 @@ async function doActivate(_operationId: string, context: ExtensionContext): Prom
         }
     }
 
-    const javaDebugger: Extension<any> | undefined = extensions.getExtension(ExtensionName.JAVA_DEBUGGER);
+    const javaDebugger: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_DEBUGGER);
     if (javaDebugger?.isActive) {
         progressProvider = javaDebugger.exports?.progressProvider;
     }

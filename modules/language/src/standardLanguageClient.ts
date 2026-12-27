@@ -18,7 +18,8 @@ import { checkLombokDependency } from "./lombokSupport";
 import { markdownPreviewProvider } from "./markdownPreviewProvider";
 import * as pasteAction from './pasteAction';
 import { registerPasteEventHandler } from './pasteEventHandler';
-import { collectBuildFilePattern, onExtensionChange } from "./plugin";
+import { collectBuildFilePattern, getJavaExtensions, onExtensionChange } from "./plugin";
+import { getInternalExtension } from '../../shared/internalApi';
 import { pomCodeActionMetadata, PomCodeActionProvider } from "./pom/pomCodeActionProvider";
 import { ActionableNotification, BuildProjectParams, BuildProjectRequest, CompileWorkspaceRequest, CompileWorkspaceStatus, EventNotification, EventType, ExecuteClientCommandRequest, FeatureStatus, FindLinks, GradleCompatibilityInfo, LinkLocation, ProgressKind, ProgressNotification, ServerNotification, SourceAttachmentAttribute, SourceAttachmentRequest, SourceAttachmentResult, SourceInvalidatedEvent, StatusNotification, UpgradeGradleWrapperInfo } from "./protocol";
 import * as refactorAction from './refactorAction';
@@ -111,7 +112,7 @@ export class StandardLanguageClient {
 		this.registerCommandsForStandardServer(context, jdtEventEmitter);
 		fileEventHandler.registerFileEventHandlers(this.languageClient, context);
 
-		collectBuildFilePattern(extensions.all);
+		collectBuildFilePattern(getJavaExtensions());
 
 		this.status = ClientStatus.initialized;
 	}
@@ -130,7 +131,7 @@ export class StandardLanguageClient {
 
 					if (extensions.onDidChange) {// Theia doesn't support this API yet
 						extensions.onDidChange(async () => {
-							await onExtensionChange(extensions.all);
+							await onExtensionChange(getJavaExtensions());
 						});
 					}
 					try {
@@ -868,7 +869,7 @@ async function showImportFinishNotification(context: ExtensionContext) {
 				return;
 			}
 
-			if (extensions.getExtension("vscjava.vscode-java-dependency")) {
+			if (getInternalExtension("vscjava.vscode-java-dependency")) {
 				options.unshift("View projects");
 			}
 

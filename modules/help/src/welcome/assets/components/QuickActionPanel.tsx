@@ -15,7 +15,7 @@ export default function QuickActionPanel() {
         { name: "Open an Existing Project", command: "workbench.action.files.openFolder", os: "win", element: existingProjectElement },
         { name: "Open an Existing Project", command: "workbench.action.files.openFolder", os: "linux", element: existingProjectElement },
         { name: "Open an Existing Project", command: "workbench.action.files.openFileFolder", os: "mac", element: existingProjectElement },
-        { name: "Take a Tour", command: "workbench.action.openWalkthrough", args: ["vscjava.vscode-java-pack#javaWelcome"], element: tourElement }
+        { name: "Take a Tour", command: "workbench.action.openWalkthrough", args: ["local.java-oneshot#javaWelcome"], element: tourElement }
     ];
     const actionItems = actions.filter(action => !action.os || supportedByNavigator(action.os)).map(action => (
         <a

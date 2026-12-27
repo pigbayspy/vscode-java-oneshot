@@ -14,6 +14,7 @@ import { FormatterConverter } from "./FormatterConverter";
 import { remoteProfileProvider, RemoteProfileProvider } from "./RemoteProfileProvider";
 import { DOMElement, ExampleKind, ProfileContent } from "./types";
 import { addDefaultProfile, downloadFile, getAbsoluteTargetPath, getProfilePath, getVSCodeSetting, isRemote, openFormatterSettings, parseProfile } from "./utils";
+import { getInternalExtension } from "../../../shared/internalApi";
 export class JavaFormatterSettingsEditorProvider implements vscode.CustomTextEditorProvider {
 
     public static readonly viewType = "java.formatterSettingsEditor";
@@ -183,7 +184,7 @@ export class JavaFormatterSettingsEditorProvider implements vscode.CustomTextEdi
         if (this.checkedRequirement) {
             return true;
         }
-        const javaExt = vscode.extensions.getExtension("redhat.java");
+        const javaExt = getInternalExtension("redhat.java");
         if (!javaExt) {
             vscode.window.showErrorMessage(vscode.l10n.t("The extension 'redhat.java' is not installed. Please install it and run this command again."));
             const err: Error = new Error("The extension 'redhat.java' is not installed.");

@@ -3,6 +3,7 @@
 
 import * as vscode from "vscode";
 import { instrumentOperation, sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
+import { getInternalExtension } from "../../../../shared/internalApi";
 
 const ADD_VARIABlLE_ATTRIBUTE = "org.eclipse.jdt.core.compiler.debug.localVariable";
 const ADD_LINE_NUMBER_ATTRIBUTE = "org.eclipse.jdt.core.compiler.debug.lineNumber";
@@ -123,7 +124,7 @@ export class CompilerRequestHandler implements vscode.Disposable {
      * Get the java runtime definitions from the java extension manifest.
      */
     private getRuntimeDefinition() {
-        const packageJson = vscode.extensions.getExtension("redhat.java")?.packageJSON;
+        const packageJson = getInternalExtension("redhat.java")?.packageJSON;
         if (!packageJson) {
             const errorString = "The required extension 'redhat.java' is not installed.";
             vscode.window.showErrorMessage(vscode.l10n.t("The required extension 'redhat.java' is not installed."));

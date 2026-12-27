@@ -3,6 +3,7 @@
 
 import * as vscode from "vscode";
 import { JavaExtensionNotActivatedError } from "../utils/errorUtils";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 const JAVA_EXTENSION_ID = "redhat.java";
 const JAVA_EXECUTE_WORKSPACE_COMMAND = "java.execute.workspaceCommand";
@@ -27,7 +28,7 @@ export function isJavaExtActivated(): boolean {
 }
 
 export function getJavaExtension(): vscode.Extension<unknown> | undefined {
-    return vscode.extensions.getExtension(JAVA_EXTENSION_ID);
+    return getInternalExtension(JAVA_EXTENSION_ID);
 }
 
 export function isJavaLanguageServerStandard(): boolean {

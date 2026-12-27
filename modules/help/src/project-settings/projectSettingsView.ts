@@ -13,6 +13,7 @@ import { ProjectSettingsException, ProjectInfo } from "./types";
 import _ from "lodash";
 import { getProjectNameFromUri, isDefaultProject } from "../utils/jdt";
 import { compareVersions } from "compare-versions";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 let projectSettingsPanel: vscode.WebviewPanel | undefined;
 let lsApi: LanguageServerAPI | undefined;
@@ -132,7 +133,7 @@ class ProjectSettingView {
         if (lsApi) {
             return true;
         }
-        const javaExt = vscode.extensions.getExtension("redhat.java");
+        const javaExt = getInternalExtension("redhat.java");
         if (!javaExt) {
             projectSettingsPanel?.webview.postMessage({
                 command: "main.onException",

@@ -4,6 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { getInternalExtension } from "../../shared/internalApi";
 import { ENABLE_NO_CONFIG_DEBUG } from "./constants";
 import {
     beginDebugSessionInvocation,
@@ -79,7 +80,7 @@ function getJavaMajorVersion(): string {
     // We DO NOT shell out here (extension activation perf budget) — instead we
     // look at the redhat.java extension's resolved JDK if available.
     try {
-        const javaExt = vscode.extensions.getExtension('redhat.java');
+        const javaExt = getInternalExtension('redhat.java');
         const apiVersion = (javaExt?.exports as { javaRequirement?: { java_version?: string } } | undefined)
             ?.javaRequirement?.java_version;
         cachedJavaMajorVersion = classifyJavaMajorVersion(apiVersion ?? process.env.JAVA_VERSION);
@@ -505,7 +506,7 @@ function detectProjectType(workspacePath: string): 'maven' | 'gradle' | 'vscode'
     // Check if VS Code Java extension is likely managing compilation
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(workspacePath));
     if (workspaceFolder) {
-        const javaExt = vscode.extensions.getExtension('redhat.java');
+        const javaExt = getInternalExtension('redhat.java');
         if (javaExt?.isActive) {
             return 'vscode';
         }
@@ -701,7 +702,7 @@ async function ensureVSCodeCompilation(workspaceUri: vscode.Uri): Promise<DebugJ
         }
 
         // Check if Java extension is active and in standard mode
-        const javaExt = vscode.extensions.getExtension('redhat.java');
+        const javaExt = getInternalExtension('redhat.java');
         if (!javaExt?.isActive) {
             return {
                 success: true,

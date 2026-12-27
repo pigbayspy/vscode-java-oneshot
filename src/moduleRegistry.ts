@@ -42,6 +42,10 @@ export function prepareModules(
 ): void {
   const registry = getRegistry();
   registry.modules.clear();
+  const rootManifest = JSON.parse(readFileSync(path.join(context.extensionPath, 'package.json'), 'utf8')) as {
+    contributes?: { javaExtensions?: string[] };
+  };
+  const collectedPlugins = rootManifest.contributes?.javaExtensions ?? [];
 
   for (const definition of definitions) {
     let resolve!: (api: unknown) => void;
@@ -55,13 +59,26 @@ export function prepareModules(
     void activation.catch(() => undefined);
 
     const extensionPath = path.join(context.extensionPath, 'modules', definition.name);
+    const moduleManifest = JSON.parse(readFileSync(path.join(extensionPath, 'package.json'), 'utf8')) as {
+      contributes?: { javaExtensions?: string[]; [key: string]: unknown };
+      [key: string]: unknown;
+    };
+    const modulePluginPrefix = `modules/${definition.name}/server/`;
+    const modulePlugins = collectedPlugins
+      .filter((plugin) => plugin.startsWith(modulePluginPrefix))
+      .map((plugin) => `./server/${path.basename(plugin)}`);
+    if (modulePlugins.length > 0 && moduleManifest.contributes) {
+      // Native collection normalizes upstream build paths and resolved versions.
+      // Internal consumers must see those packaged paths, not stale source paths.
+      moduleManifest.contributes.javaExtensions = modulePlugins;
+    }
     registry.modules.set(definition.id, {
       id: definition.id,
       name: definition.name,
       extensionPath,
       extensionUri: vscode.Uri.file(extensionPath),
       extensionKind: context.extension.extensionKind,
-      packageJSON: JSON.parse(readFileSync(path.join(extensionPath, 'package.json'), 'utf8')),
+      packageJSON: moduleManifest,
       active: false,
       activation,
       resolve,

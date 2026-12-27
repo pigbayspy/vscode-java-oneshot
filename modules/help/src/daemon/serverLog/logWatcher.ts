@@ -18,7 +18,7 @@ export class LogWatcher {
     constructor(daemon: LSDaemon) {
         this.context = daemon.context;
         if (this.context.storageUri) {
-            const javaExtStoragePath: string = path.join(this.context.storageUri.fsPath, "..", "redhat.java");
+            const javaExtStoragePath: string = this.context.storageUri.fsPath;
             const serverLogPath: string = path.join(javaExtStoragePath, "jdt_ws", ".metadata");
             this.serverLogUri = this.context.storageUri.with({ path: serverLogPath });
         }

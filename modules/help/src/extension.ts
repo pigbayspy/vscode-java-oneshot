@@ -24,6 +24,7 @@ import { scheduleAction } from "./utils/scheduler";
 import { showWelcomeWebview, WelcomeViewSerializer } from "./welcome";
 import { ProjectSettingsViewSerializer } from "./project-settings/projectSettingsView";
 import { TelemetryFilter } from "./utils/telemetryFilter";
+import { getInternalExtension } from "../../shared/internalApi";
 
 let cleanJavaWorkspaceIndicator: string;
 let activatedTimestamp: number;
@@ -48,7 +49,7 @@ async function initializeExtension(_operationId: string, context: vscode.Extensi
 
   activatedTimestamp = performance.now();
   if (context.storageUri) {
-    const javaWorkspaceStoragePath = path.join(context.storageUri.fsPath, "..", "redhat.java");
+    const javaWorkspaceStoragePath = context.storageUri.fsPath;
     cleanJavaWorkspaceIndicator = path.join(javaWorkspaceStoragePath, "jdt_ws", ".cleanWorkspace");
   }
 
@@ -87,7 +88,7 @@ function syncState(_context: vscode.ExtensionContext): void {
 }
 
 function initializeTelemetry(_context: vscode.ExtensionContext) {
-  const ext = vscode.extensions.getExtension("vscjava.vscode-java-pack");
+  const ext = getInternalExtension("vscjava.vscode-java-pack");
   const packageInfo = ext ? ext.packageJSON : undefined;
   if (packageInfo) {
     if (packageInfo.aiKey) {

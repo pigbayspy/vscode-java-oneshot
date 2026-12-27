@@ -150,6 +150,7 @@ const merged = {
     watch: 'tsc -watch -p ./',
     lint: 'eslint src scripts',
     'lint:fix': 'eslint src scripts --fix',
+    'test:internal': 'node scripts/test-internal-api.mjs',
     'validate:manifest': 'node scripts/validate-manifest.mjs',
     'validate:build': 'node scripts/validate-manifest.mjs --require-build',
     'package:vsix': 'node modules/gradle/node_modules/@vscode/vsce/vsce package --no-dependencies',

@@ -1,13 +1,14 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT license.
 
-import { commands, Event, Extension, extensions, Uri, window } from "vscode";
+import { commands, Event, Extension, Uri, window } from "vscode";
 import { Commands } from "../commands";
 import { Context, ExtensionName } from "../constants";
 import { contextManager } from "../contextManager";
 import { Settings } from "../settings";
 import { syncHandler } from "../syncHandler";
 import { LanguageServerMode } from "./LanguageServerMode";
+import { getInternalExtension } from "../../../shared/internalApi";
 
 class LanguageServerApiManager {
     private extensionApi: any;
@@ -78,7 +79,7 @@ class LanguageServerApiManager {
             return;
         }
 
-        const extension: Extension<any> | undefined = extensions.getExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
+        const extension: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
         if (extension) {
             contextManager.setContextValue(Context.LANGUAGE_SUPPORT_INSTALLED, true);
             await extension.activate();

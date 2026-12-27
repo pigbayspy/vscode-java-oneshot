@@ -25,6 +25,7 @@ import { newJavaFile } from "./explorerCommands/new";
 import upgradeManager from "./upgrade/upgradeManager";
 import { registerJavaContextTools } from "./copilot/tools/javaContextTools";
 import { languageServerApiManager } from "./languageServerApi/languageServerApiManager";
+import { getInternalExtension } from "../../shared/internalApi";
 
 export async function activate(context: ExtensionContext): Promise<void> {
     contextManager.initialize(context);
@@ -166,11 +167,11 @@ export async function deactivate(): Promise<void> {
 }
 
 function addExtensionChangeListener(context: ExtensionContext): void {
-    const extension: Extension<any> | undefined = extensions.getExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
+    const extension: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
     if (!extension) {
         // java language support is not installed or disabled
         const extensionChangeListener = extensions.onDidChange(() => {
-            if (extensions.getExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT)) {
+            if (getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT)) {
                 commands.executeCommand(Commands.VIEW_PACKAGE_INTERNAL_REFRESH, /* debounce = */false);
                 extensionChangeListener.dispose();
             }

@@ -63,7 +63,7 @@ npm run validate:manifest
 
 不要在根清单中添加 `extensionPack` 或 `extensionDependencies`。新增命令、配置或视图时同时检查资源路径、NLS、命令冲突和激活事件。
 
-VS Code 会根据贡献声明自动生成命令、语言、调试解析、语言模型工具、Webview 恢复和 Walkthrough 等激活事件。合并器会过滤这些冗余事件，校验脚本会阻止它们重新出现；`workspaceContains`、普通 `onDebug` 等不能自动推导的事件仍需显式保留。
+VS Code 会根据贡献声明自动生成对应的命令、语言、调试解析、语言模型工具和 Walkthrough 等激活事件。合并器只过滤能够精确匹配贡献声明的冗余事件，校验脚本会阻止它们重新出现；未贡献的内部命令、Webview 恢复、`workspaceContains`、普通 `onDebug` 等不能自动推导的事件仍需显式保留。
 
 `native/versions.json` 固定上游源码提交和构建 JDK；`native/artifacts.json` 记录原生发行文件的 SHA-256。升级原生组件时必须一起更新版本记录并重新收集、校验，不要只替换 JAR。
 

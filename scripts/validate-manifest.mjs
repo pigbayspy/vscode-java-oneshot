@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isImplicitActivationEvent } from './activation-events.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -30,14 +31,26 @@ assert(!manifest.extensionDependencies, 'extensionDependencies must not be prese
 assert(!manifest.contributes?.commands?.some((item) => item.command === 'java-oneshot.helloWorld'), 'Scaffold command remains.');
 assert(manifest.activationEvents.length === new Set(manifest.activationEvents).size, 'Duplicate activation events.');
 for (const event of manifest.activationEvents) {
-  const implicit = event.startsWith('onCommand:')
-    || event.startsWith('onLanguage:')
-    || event === 'onDebugInitialConfigurations'
-    || event.startsWith('onDebugResolve:')
-    || event.startsWith('onLanguageModelTool:')
-    || event.startsWith('onWebviewPanel:')
-    || event.startsWith('onWalkthrough:');
-  assert(!implicit, `Activation event is generated from contributions: ${event}`);
+  assert(
+    !isImplicitActivationEvent(event, manifest.contributes),
+    `Activation event is generated from contributions: ${event}`,
+  );
+}
+for (const event of [
+  'onCommand:_java.templateVariables',
+  'onCommand:_java.metadataFilesGeneration',
+  'onCommand:JavaDebug.SpecifyProgramArgs',
+  'onCommand:JavaDebug.PickJavaProcess',
+  'onCommand:_gradle.onWillImporterConnect',
+  'onCommand:_java.project.open',
+  'onWebviewPanel:java.overview',
+  'onWebviewPanel:java.gettingStarted',
+  'onWebviewPanel:java.extGuide',
+  'onWebviewPanel:java.welcome',
+  'onWebviewPanel:java.installJdk',
+  'onWebviewPanel:java.projectSettings',
+]) {
+  assert(manifest.activationEvents.includes(event), `Required explicit activation event is missing: ${event}`);
 }
 
 const commands = manifest.contributes?.commands ?? [];

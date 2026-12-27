@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isImplicitActivationEvent } from './activation-events.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const moduleNames = ['language', 'debug', 'test', 'maven', 'gradle', 'project', 'help'];
@@ -101,18 +102,6 @@ function deduplicate(items) {
   });
 }
 
-// VS Code 1.74+ derives these events from our merged contribution declarations.
-// Keep generic onLanguage and other events that have no contribution equivalent.
-function isImplicitActivationEvent(event) {
-  return event.startsWith('onCommand:')
-    || event.startsWith('onLanguage:')
-    || event === 'onDebugInitialConfigurations'
-    || event.startsWith('onDebugResolve:')
-    || event.startsWith('onLanguageModelTool:')
-    || event.startsWith('onWebviewPanel:')
-    || event.startsWith('onWalkthrough:');
-}
-
 const manifests = moduleNames.map((name) => ({
   name,
   manifest: readJson(path.join(root, 'modules', name, 'package.json')),
@@ -149,8 +138,7 @@ const merged = {
     request: 'onDemand',
     description: 'Java OneShot may require workspace trust to build, run and debug Java code.',
   },
-  activationEvents: deduplicate(manifests.flatMap(({ manifest }) => manifest.activationEvents ?? []))
-    .filter((event) => !isImplicitActivationEvent(event)),
+  activationEvents: deduplicate(manifests.flatMap(({ manifest }) => manifest.activationEvents ?? [])),
   main: './dist/extension.js',
   contributes: {},
   scripts: {
@@ -227,6 +215,10 @@ for (const [key, value] of Object.entries(merged.contributes)) {
     }
   }
 }
+
+merged.activationEvents = merged.activationEvents.filter(
+  (event) => !isImplicitActivationEvent(event, merged.contributes),
+);
 
 delete merged.extensionPack;
 delete merged.extensionDependencies;

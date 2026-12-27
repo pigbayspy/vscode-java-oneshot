@@ -2,6 +2,9 @@ node_modules/
 out/
 dist/
 server/
+# These are Gradle frontend sources, not generated server output.
+!modules/gradle/src/server/
+!modules/gradle/src/server/*.ts
 .cache/
 .toolchain/
 *.vsix

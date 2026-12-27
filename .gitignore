@@ -9,8 +9,12 @@ server/
 
 # Native build outputs
 native/**/target/
+native/**/.tycho-consumer-pom.xml
 native/**/build/
 native/**/.gradle/
 native/**/bin/
 native/**/dist/
 native/**/node_modules/
+native/gradle/extension/lib/
+modules/**/build/
+modules/**/lib/

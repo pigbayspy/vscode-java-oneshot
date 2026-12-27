@@ -30,7 +30,8 @@ const config = {
             patterns: [
                 {
                     from: path.join(__dirname, 'out', 'test'),
-                    to: path.join(__dirname, 'dist', 'test')
+                    to: path.join(__dirname, 'dist', 'test'),
+                    noErrorOnMissing: true
                 },
             ]
         }),

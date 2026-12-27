@@ -14,7 +14,7 @@ project.ext.set('protoLib', 'src/proto')
 sourceSets {
   main {
     proto {
-      srcDir file('../proto')
+      srcDir file("${rootProject.projectDir}/proto")
     }
   }
 }

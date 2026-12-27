@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -21,7 +22,7 @@ const isWindows = process.platform === 'win32';
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
 const selected = onlyArg
   ? onlyArg.slice('--only='.length).split(',').filter(Boolean)
-  : ['jdtls', 'debug', 'test', 'maven', 'project', 'gradle-build-server', 'gradle-services', 'gradle-importer'];
+  : ['jdtls', 'debug', 'test', 'maven', 'project', 'gradle-proto', 'gradle-build-server', 'gradle-services', 'gradle-importer'];
 const selectedSet = new Set(selected);
 
 const localJdk = readdirSync(path.join(root, '.toolchain'), { withFileTypes: true })
@@ -35,6 +36,7 @@ const env = {
   JAVA_HOME: javaHome,
   PATH: `${path.join(javaHome, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
   GRADLE_USER_HOME: gradleHome,
+  MAVEN_USER_HOME: path.join(root, '.cache', 'maven'),
   MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -DentityExpansionLimit=0`,
 };
 
@@ -66,7 +68,7 @@ function maven(project, goals = ['clean', 'package']) {
 
 function gradle(project, args) {
   const cwd = path.join(native, project);
-  run(isWindows ? 'gradlew.bat' : './gradlew', args, cwd);
+  run(isWindows ? 'gradlew.bat' : './gradlew', ['--no-daemon', ...args], cwd);
 }
 
 function ensure(directory) {
@@ -101,10 +103,13 @@ function collectTestPlugin() {
   const output = server('test');
   copyMatching(path.join(base, 'com.microsoft.java.test.plugin', 'target'), output,
     (file) => /^com\.microsoft\.java\.test\.plugin-.*\.jar$/.test(file));
-  const runner = copyMatching(path.join(base, 'com.microsoft.java.test.runner', 'target'), output,
-    (file) => file.endsWith('jar-with-dependencies.jar'))[0];
+  const runnerDirectory = path.join(base, 'com.microsoft.java.test.runner', 'target');
+  const runners = existsSync(runnerDirectory)
+    ? readdirSync(runnerDirectory).filter((file) => file.endsWith('jar-with-dependencies.jar'))
+    : [];
+  if (runners.length !== 1) throw new Error(`Expected one test runner, found ${runners.length}`);
   const fixedRunner = path.join(output, 'com.microsoft.java.test.runner-jar-with-dependencies.jar');
-  if (runner !== fixedRunner) copyFileSync(runner, fixedRunner);
+  copyFileSync(path.join(runnerDirectory, runners[0]), fixedRunner);
   const prefixes = [
     'org.eclipse.jdt.junit', 'junit-', 'org.opentest4j_', 'org.apiguardian.api_',
     'org.jacoco.core_', 'org.objectweb.asm',
@@ -118,6 +123,7 @@ function collectTestPlugin() {
     '-Dmdep.stripVersion=true',
     `-Dmaven.repo.local=${mavenRepo}`,
   ], base);
+  renameSync(path.join(output, 'org.jacoco.agent.jar'), path.join(output, 'jacocoagent.jar'));
   return fixedRunner;
 }
 
@@ -125,9 +131,13 @@ function updateManifest() {
   const manifestPath = path.join(root, 'package.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const plugins = [];
-  for (const moduleName of ['debug', 'test', 'maven', 'gradle', 'project']) {
+  const moduleNames = ['debug', 'test', 'maven', 'gradle', 'project'];
+  if (!moduleNames.every((moduleName) => existsSync(path.join(root, 'modules', moduleName, 'server')))) {
+    console.log('Skipped javaExtensions update until every native module server exists.');
+    return;
+  }
+  for (const moduleName of moduleNames) {
     const directory = path.join(root, 'modules', moduleName, 'server');
-    if (!existsSync(directory)) continue;
     const jars = readdirSync(directory).filter((file) =>
       file.endsWith('.jar')
       && !file.endsWith('jar-with-dependencies.jar')
@@ -157,6 +167,8 @@ function writeArtifactManifest(extraFiles) {
 const extraFiles = [];
 if (selectedSet.has('jdtls')) {
   maven('jdtls', ['-Pserver-distro', 'clean', 'package', '-DgenerateSourceRef=false', '-Declipse.jdt.ls.skipGradleChecksums']);
+}
+if (selectedSet.has('jdtls') || selectedSet.has('jdtls-collect')) {
   extraFiles.push(extractJdtls());
 }
 if (selectedSet.has('debug')) {
@@ -186,9 +198,27 @@ if (selectedSet.has('gradle-build-server')) {
   copyFileSync(path.join(libs, 'server.jar'), path.join(gradleServerLibs, 'server.jar'));
   cpSync(path.join(libs, 'plugins'), path.join(server('gradle'), 'plugins'), { recursive: true });
 }
+if (selectedSet.has('gradle-proto')) {
+  gradle('gradle', [
+    ':extension:generateProto',
+    '-x', ':extension:copyDocs',
+    '-x', ':extension:copyProtoJs',
+    '-x', ':extension:copyProtoTs',
+    '-x', 'spotlessCheck',
+  ]);
+  const generated = path.join(root, 'modules', 'gradle', 'build', 'generated', 'sources', 'proto', 'main');
+  const destination = ensure(path.join(root, 'modules', 'gradle', 'src', 'proto'));
+  cpSync(path.join(generated, 'js'), destination, { recursive: true });
+  cpSync(path.join(generated, 'ts'), destination, { recursive: true });
+  for (const file of ['gradle_pb.js', 'gradle_pb.d.ts']) {
+    const output = path.join(destination, file);
+    writeFileSync(output, `${readFileSync(output, 'utf8').trimEnd()}\n`);
+  }
+}
 if (selectedSet.has('gradle-services')) {
-  gradle('gradle', [':gradle-server:assemble', ':gradle-language-server:build', '-x', 'test']);
+  gradle('gradle', [':gradle-server:assemble', ':gradle-language-server:build', '-x', 'test', '-x', 'spotlessCheck']);
   cpSync(path.join(native, 'gradle', 'extension', 'lib'), path.join(root, 'modules', 'gradle', 'lib'), { recursive: true });
+  extraFiles.push(path.join(root, 'modules', 'gradle', 'lib', 'gradle-server.jar'));
 }
 if (selectedSet.has('gradle-importer')) {
   maven(path.join('gradle', 'extension', 'jdtls.ext'));
@@ -197,4 +227,4 @@ if (selectedSet.has('gradle-importer')) {
 }
 updateManifest();
 writeArtifactManifest(extraFiles);
-console.log('Native outputs collected and package.json javaExtensions updated.');
+console.log('Native outputs collected.');

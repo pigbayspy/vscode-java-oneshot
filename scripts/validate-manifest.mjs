@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -6,6 +6,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const errors = [];
 const requireNative = process.argv.includes('--require-native');
+const requireBuild = process.argv.includes('--require-build');
 
 function assert(condition, message) {
   if (!condition) errors.push(message);
@@ -72,10 +73,38 @@ for (const key of ['chatSkills', 'chatInstructions']) {
 for (const resource of resources.filter((value) => typeof value === 'string' && !value.startsWith('$('))) {
   assert(existsSync(path.join(root, resource)), `Missing contributed resource: ${resource}`);
 }
+if (requireBuild) {
+  const outputs = [
+    'dist/extension.js',
+    'modules/language/dist/extension.js',
+    'modules/debug/dist/extension.js',
+    'modules/test/dist/extension.bundle.js',
+    'modules/maven/dist/extension.js',
+    'modules/gradle/dist/index.js',
+    'modules/project/dist/extension.bundle.js',
+    'modules/help/out/extension.js',
+  ];
+  for (const output of outputs) assert(existsSync(path.join(root, output)), `Missing frontend output: ${output}`);
+}
 if (requireNative) {
   for (const plugin of manifest.contributes?.javaExtensions ?? []) {
     assert(existsSync(path.join(root, plugin)), `Missing native plugin: ${plugin}`);
   }
+  const requiredFiles = [
+    'modules/language/server/config_win/config.ini',
+    'modules/test/server/com.microsoft.java.test.runner-jar-with-dependencies.jar',
+    'modules/test/server/jacocoagent.jar',
+    'modules/gradle/lib/gradle-server.jar',
+    'modules/gradle/lib/gradle-server.bat',
+    'modules/gradle/server/plugins/init.gradle',
+    'native/artifacts.json',
+  ];
+  for (const file of requiredFiles) assert(existsSync(path.join(root, file)), `Missing native runtime file: ${file}`);
+  const launcherDirectory = path.join(root, 'modules', 'language', 'server', 'plugins');
+  assert(
+    existsSync(launcherDirectory) && readdirSync(launcherDirectory).some((file) => /^org\.eclipse\.equinox\.launcher_.*\.jar$/.test(file)),
+    'Missing JDT LS Equinox launcher.',
+  );
 }
 
 function checkNls(value, location = 'package.json') {

@@ -6956,10 +6956,14 @@
     "compile": "npm run compile:bootstrap && npm run compile:modules",
     "compile:bootstrap": "tsc -p ./",
     "compile:modules": "node scripts/build-modules.mjs",
+    "build:native": "node scripts/build-native.mjs",
+    "validate:native": "node scripts/validate-manifest.mjs --require-native",
     "watch": "tsc -watch -p ./",
     "lint": "eslint src scripts",
     "lint:fix": "eslint src scripts --fix",
-    "validate:manifest": "node scripts/validate-manifest.mjs"
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "validate:build": "node scripts/validate-manifest.mjs --require-build",
+    "package:vsix": "node modules/gradle/node_modules/@vscode/vsce/vsce package --no-dependencies"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

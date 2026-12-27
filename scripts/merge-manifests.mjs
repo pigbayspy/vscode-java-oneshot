@@ -151,6 +151,8 @@ const merged = {
     lint: 'eslint src scripts',
     'lint:fix': 'eslint src scripts --fix',
     'validate:manifest': 'node scripts/validate-manifest.mjs',
+    'validate:build': 'node scripts/validate-manifest.mjs --require-build',
+    'package:vsix': 'node modules/gradle/node_modules/@vscode/vsce/vsce package --no-dependencies',
   },
   devDependencies: {
     '@eslint/js': '^10.0.1',

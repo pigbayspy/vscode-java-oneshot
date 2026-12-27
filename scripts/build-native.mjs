@@ -17,7 +17,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const native = path.join(root, 'native');
 const mavenRepo = path.join(root, '.cache', 'm2');
 const gradleHome = path.join(root, '.cache', 'gradle');
-const jdtRepository = path.join(native, 'jdtls', 'org.eclipse.jdt.ls.repository', 'target', 'repository');
+const jdtRepository = path.join(native, 'jdtls', 'org.eclipse.jdt.ls.product', 'target', 'repository');
 const isWindows = process.platform === 'win32';
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
 const selected = onlyArg
@@ -37,7 +37,7 @@ const env = {
   PATH: `${path.join(javaHome, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
   GRADLE_USER_HOME: gradleHome,
   MAVEN_USER_HOME: path.join(root, '.cache', 'maven'),
-  MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -DentityExpansionLimit=0`,
+  MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -DentityExpansionLimit=0`,
 };
 
 function run(command, args, cwd) {
@@ -57,13 +57,37 @@ function maven(project, goals = ['clean', 'package']) {
     throw new Error('Build jdtls first: the local p2 repository is missing.');
   }
   const cwd = path.join(native, project);
-  run(isWindows ? 'mvnw.cmd' : './mvnw', [
-    ...goals,
-    '-DskipTests',
-    '-Declipse.p2.mirrors=false',
-    `-Dmaven.repo.local=${mavenRepo}`,
-    `-Djdtls.repository=${pathToFileURL(jdtRepository).href}`,
-  ], cwd);
+  const targets = [];
+  const pending = [cwd];
+  while (pending.length > 0) {
+    const directory = pending.pop();
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      const file = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!['target', 'build', 'node_modules', '.git'].includes(entry.name)) pending.push(file);
+      } else if (entry.name.endsWith('.target')) {
+        const content = readFileSync(file, 'utf8');
+        if (content.includes('${jdtls.repository}')) targets.push({ file, content });
+      }
+    }
+  }
+  try {
+    for (const target of targets) {
+      writeFileSync(target.file, target.content.replaceAll('${jdtls.repository}', pathToFileURL(jdtRepository).href));
+    }
+    run(isWindows ? 'mvnw.cmd' : './mvnw', [
+      '-B', '-ntp', ...goals,
+      '-DskipTests',
+      '-Declipse.p2.mirrors=false',
+      '-Daether.connector.http.retryHandler.count=5',
+      '-Daether.connector.http.retryHandler.interval=2000',
+      '-Daether.connector.http.retryHandler.intervalMax=15000',
+      '-Dmaven.wagon.http.retryHandler.count=5',
+      `-Dmaven.repo.local=${mavenRepo}`,
+    ], cwd);
+  } finally {
+    for (const target of targets) writeFileSync(target.file, target.content);
+  }
 }
 
 function gradle(project, args) {
@@ -94,7 +118,12 @@ function extractJdtls() {
   const distro = path.join(native, 'jdtls', 'org.eclipse.jdt.ls.product', 'distro');
   const archives = readdirSync(distro).filter((file) => file.endsWith('.tar.gz'));
   if (archives.length !== 1) throw new Error(`Expected one JDT LS distribution, found ${archives.length}`);
-  run('tar', ['-xzf', path.join(distro, archives[0]), '-C', server('language')], root);
+  const archive = path.join(distro, archives[0]);
+  const destination = server('language');
+  run('tar', [
+    '--force-local', '-xzf', path.relative(root, archive).replaceAll('\\', '/'),
+    '-C', path.relative(root, destination).replaceAll('\\', '/'),
+  ], root);
   return path.join(distro, archives[0]);
 }
 
@@ -102,7 +131,7 @@ function collectTestPlugin() {
   const base = path.join(native, 'test-plugin');
   const output = server('test');
   copyMatching(path.join(base, 'com.microsoft.java.test.plugin', 'target'), output,
-    (file) => /^com\.microsoft\.java\.test\.plugin-.*\.jar$/.test(file));
+    (file) => /^com\.microsoft\.java\.test\.plugin-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
   const runnerDirectory = path.join(base, 'com.microsoft.java.test.runner', 'target');
   const runners = existsSync(runnerDirectory)
     ? readdirSync(runnerDirectory).filter((file) => file.endsWith('jar-with-dependencies.jar'))
@@ -111,19 +140,26 @@ function collectTestPlugin() {
   const fixedRunner = path.join(output, 'com.microsoft.java.test.runner-jar-with-dependencies.jar');
   copyFileSync(path.join(runnerDirectory, runners[0]), fixedRunner);
   const prefixes = [
-    'org.eclipse.jdt.junit', 'junit-', 'org.opentest4j_', 'org.apiguardian.api_',
-    'org.jacoco.core_', 'org.objectweb.asm',
+    'org.eclipse.jdt.junit4.runtime', 'org.eclipse.jdt.junit5.runtime', 'org.eclipse.jdt.junit6.runtime',
+    'junit-', 'org.opentest4j_', 'org.apiguardian.api_', 'org.jacoco.core_', 'org.objectweb.asm',
   ];
   copyMatching(path.join(base, 'com.microsoft.java.test.plugin.site', 'target', 'repository', 'plugins'), output,
-    (file) => prefixes.some((prefix) => file.startsWith(prefix)));
+    (file) => prefixes.some((prefix) => file.startsWith(prefix))
+      && !file.includes('.source_') && !file.endsWith('-sources.jar'));
   run(isWindows ? 'mvnw.cmd' : './mvnw', [
-    '-B', '-N', 'org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy',
+    '-B', '-N', '-ntp', 'org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy',
+    '-Daether.connector.http.retryHandler.count=5',
+    '-Dmaven.wagon.http.retryHandler.count=5',
     '-Dartifact=org.jacoco:org.jacoco.agent:0.8.15:jar:runtime',
     `-DoutputDirectory=${output}`,
     '-Dmdep.stripVersion=true',
     `-Dmaven.repo.local=${mavenRepo}`,
   ], base);
-  renameSync(path.join(output, 'org.jacoco.agent.jar'), path.join(output, 'jacocoagent.jar'));
+  const downloadedAgent = ['org.jacoco.agent-runtime.jar', 'org.jacoco.agent.jar']
+    .map((file) => path.join(output, file))
+    .find((file) => existsSync(file));
+  if (!downloadedAgent) throw new Error('The JaCoCo runtime agent was not downloaded.');
+  renameSync(downloadedAgent, path.join(output, 'jacocoagent.jar'));
   return fixedRunner;
 }
 
@@ -140,6 +176,9 @@ function updateManifest() {
     const directory = path.join(root, 'modules', moduleName, 'server');
     const jars = readdirSync(directory).filter((file) =>
       file.endsWith('.jar')
+      && !file.endsWith('-sources.jar')
+      && !file.includes('.source_')
+      && !/^org\.eclipse\.jdt\.junit(?:\.core|\.runtime)_/.test(file)
       && !file.endsWith('jar-with-dependencies.jar')
       && file !== 'jacocoagent.jar',
     ).sort();
@@ -152,16 +191,22 @@ function updateManifest() {
 function writeArtifactManifest(extraFiles) {
   const manifestPath = path.join(root, 'package.json');
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const artifactManifestPath = path.join(native, 'artifacts.json');
+  const previous = existsSync(artifactManifestPath)
+    ? JSON.parse(readFileSync(artifactManifestPath, 'utf8')).artifacts ?? {}
+    : {};
   const files = [
+    ...Object.keys(previous).map((file) => path.join(root, file)),
     ...extraFiles,
     ...manifest.contributes.javaExtensions.map((file) => path.join(root, file)),
+    path.join(root, 'modules', 'test', 'server', 'com.microsoft.java.test.runner-jar-with-dependencies.jar'),
     path.join(root, 'modules', 'test', 'server', 'jacocoagent.jar'),
   ].filter((file, index, all) => existsSync(file) && all.indexOf(file) === index);
   const artifacts = Object.fromEntries(files.sort().map((file) => [
     path.relative(root, file).replaceAll('\\', '/'),
     createHash('sha256').update(readFileSync(file)).digest('hex'),
   ]));
-  writeFileSync(path.join(native, 'artifacts.json'), `${JSON.stringify({ schemaVersion: 1, artifacts }, null, 2)}\n`);
+  writeFileSync(artifactManifestPath, `${JSON.stringify({ schemaVersion: 1, artifacts }, null, 2)}\n`);
 }
 
 const extraFiles = [];
@@ -174,7 +219,7 @@ if (selectedSet.has('jdtls') || selectedSet.has('jdtls-collect')) {
 if (selectedSet.has('debug')) {
   maven('java-debug');
   copyMatching(path.join(native, 'java-debug', 'com.microsoft.java.debug.plugin', 'target'), server('debug'),
-    (file) => /^com\.microsoft\.java\.debug\.plugin-.*\.jar$/.test(file));
+    (file) => /^com\.microsoft\.java\.debug\.plugin-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
 }
 if (selectedSet.has('test')) {
   maven('test-plugin');
@@ -183,12 +228,12 @@ if (selectedSet.has('test')) {
 if (selectedSet.has('maven')) {
   maven('maven-plugin');
   copyMatching(path.join(native, 'maven-plugin', 'com.microsoft.java.maven.plugin', 'target'), server('maven'),
-    (file) => /^com\.microsoft\.java\.maven\.plugin-.*\.jar$/.test(file));
+    (file) => /^com\.microsoft\.java\.maven\.plugin-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
 }
 if (selectedSet.has('project')) {
   maven('project-plugin');
   copyMatching(path.join(native, 'project-plugin', 'com.microsoft.jdtls.ext.core', 'target'), server('project'),
-    (file) => /^com\.microsoft\.jdtls\.ext\.core-.*\.jar$/.test(file));
+    (file) => /^com\.microsoft\.jdtls\.ext\.core-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
 }
 if (selectedSet.has('gradle-build-server')) {
   gradle('gradle-build-server', ['build', '-x', 'test']);
@@ -223,7 +268,7 @@ if (selectedSet.has('gradle-services')) {
 if (selectedSet.has('gradle-importer')) {
   maven(path.join('gradle', 'extension', 'jdtls.ext'));
   copyMatching(path.join(native, 'gradle', 'extension', 'jdtls.ext', 'com.microsoft.gradle.bs.importer', 'target'), server('gradle'),
-    (file) => /^com\.microsoft\.gradle\.bs\.importer-.*\.jar$/.test(file));
+    (file) => /^com\.microsoft\.gradle\.bs\.importer-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
 }
 updateManifest();
 writeArtifactManifest(extraFiles);

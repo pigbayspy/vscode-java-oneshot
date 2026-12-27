@@ -16,5 +16,7 @@ native/**/bin/
 native/**/dist/
 native/**/node_modules/
 native/gradle/extension/lib/
+native/gradle/gradle-server/src/main/resources/gradle-plugin.jar
+native/gradle/extension/jdtls.ext/com.microsoft.gradle.bs.importer/lib/
 modules/**/build/
 modules/**/lib/

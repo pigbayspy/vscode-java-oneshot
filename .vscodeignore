@@ -7,7 +7,7 @@ src/**
 scripts/**
 native/**
 out/**
-node_modules/**
+**/node_modules/**
 **/*.map
 **/*.ts
 **/*.tsx
@@ -36,5 +36,6 @@ modules/project/out/**
 !modules/maven/dist/**
 !modules/gradle/dist/**
 !modules/project/dist/**
-!modules/*/server/**
 !modules/gradle/lib/**
+modules/test/server/org.eclipse.jdt.junit.core_*.jar
+modules/test/server/org.eclipse.jdt.junit.runtime_*.jar

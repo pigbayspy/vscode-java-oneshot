@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -100,6 +101,18 @@ if (requireNative) {
     'native/artifacts.json',
   ];
   for (const file of requiredFiles) assert(existsSync(path.join(root, file)), `Missing native runtime file: ${file}`);
+  const artifactManifestPath = path.join(root, 'native', 'artifacts.json');
+  if (existsSync(artifactManifestPath)) {
+    const artifactManifest = JSON.parse(readFileSync(artifactManifestPath, 'utf8'));
+    for (const [file, expectedHash] of Object.entries(artifactManifest.artifacts ?? {})) {
+      const absolutePath = path.join(root, file);
+      assert(existsSync(absolutePath), `Missing checksummed native artifact: ${file}`);
+      if (existsSync(absolutePath)) {
+        const actualHash = createHash('sha256').update(readFileSync(absolutePath)).digest('hex');
+        assert(actualHash === expectedHash, `Native artifact checksum mismatch: ${file}`);
+      }
+    }
+  }
   const launcherDirectory = path.join(root, 'modules', 'language', 'server', 'plugins');
   assert(
     existsSync(launcherDirectory) && readdirSync(launcherDirectory).some((file) => /^org\.eclipse\.equinox\.launcher_.*\.jar$/.test(file)),

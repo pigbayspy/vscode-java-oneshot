@@ -1,25 +1,27 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import {
+  clearModules,
+  completeModuleActivation,
+  failModuleActivation,
+  ModuleDefinition,
+  prepareModules,
+} from './moduleRegistry';
 
 interface ExtensionModule {
   activate(context: vscode.ExtensionContext): unknown | Promise<unknown>;
   deactivate?(): unknown | Promise<unknown>;
 }
 
-interface ModuleDefinition {
-  name: string;
-  bundle: string;
-}
-
 const moduleDefinitions: ModuleDefinition[] = [
-  { name: 'language', bundle: '../modules/language/dist/extension.js' },
-  { name: 'project', bundle: '../modules/project/dist/extension.bundle.js' },
-  { name: 'maven', bundle: '../modules/maven/dist/extension.js' },
-  { name: 'gradle', bundle: '../modules/gradle/dist/index.js' },
-  { name: 'debug', bundle: '../modules/debug/dist/extension.js' },
-  { name: 'test', bundle: '../modules/test/dist/extension.bundle.js' },
-  { name: 'help', bundle: '../modules/help/out/extension.js' },
+  { id: 'redhat.java', name: 'language', bundle: '../modules/language/dist/extension.js' },
+  { id: 'vscjava.vscode-java-dependency', name: 'project', bundle: '../modules/project/dist/extension.bundle.js' },
+  { id: 'vscjava.vscode-maven', name: 'maven', bundle: '../modules/maven/dist/extension.js' },
+  { id: 'vscjava.vscode-gradle', name: 'gradle', bundle: '../modules/gradle/dist/index.js' },
+  { id: 'vscjava.vscode-java-debug', name: 'debug', bundle: '../modules/debug/dist/extension.js' },
+  { id: 'vscjava.vscode-java-test', name: 'test', bundle: '../modules/test/dist/extension.bundle.js' },
+  { id: 'vscjava.vscode-java-pack', name: 'help', bundle: '../modules/help/out/extension.js' },
 ];
 
 const activeModules = new Map<string, ExtensionModule>();
@@ -54,6 +56,7 @@ function createModuleContext(
 export async function activate(context: vscode.ExtensionContext): Promise<unknown> {
   output = vscode.window.createOutputChannel('Java OneShot');
   context.subscriptions.push(output);
+  prepareModules(context, moduleDefinitions);
   const failures: string[] = [];
 
   for (const definition of moduleDefinitions) {
@@ -64,9 +67,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<unknow
       const api = await module.activate(createModuleContext(context, definition));
       activeModules.set(definition.name, module);
       moduleApis.set(definition.name, api);
+      completeModuleActivation(definition.id, api);
       output.appendLine(`[${definition.name}] activated`);
     } catch (error) {
-      const message = error instanceof Error ? error.stack ?? error.message : String(error);
+      const activationError = error instanceof Error ? error : new Error(String(error));
+      failModuleActivation(definition.id, activationError);
+      const message = activationError.stack ?? activationError.message;
       failures.push(`${definition.name}: ${message}`);
       output.appendLine(`[${definition.name}] activation failed: ${message}`);
     }
@@ -94,4 +100,5 @@ export async function deactivate(): Promise<void> {
   }
   activeModules.clear();
   moduleApis.clear();
+  clearModules();
 }

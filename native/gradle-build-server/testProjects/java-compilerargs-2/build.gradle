@@ -1,0 +1,8 @@
+plugins {
+	id 'java'
+}
+
+tasks.withType(JavaCompile) {
+	options.release = 9
+	options.compilerArgs << "-Xlint:all"
+}

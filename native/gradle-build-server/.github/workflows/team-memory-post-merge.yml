@@ -1,0 +1,47 @@
+name: Queue IssueLens team memory (opt-in)
+
+on:
+  push:
+    branches: [develop]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      vars.ISSUELENS_TEAM_MEMORY_ENABLED == 'true' &&
+      github.repository == 'microsoft/build-server-for-gradle' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      github.ref_protected &&
+      github.event_name == 'push' &&
+      github.workflow_sha == github.sha &&
+      github.event.created == false &&
+      github.event.deleted == false &&
+      github.event.forced == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Get coordinator dispatch token
+        id: dispatch-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.ISSUELENS_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ISSUELENS_DISPATCH_APP_PRIVATE_KEY }}
+          owner: microsoft
+          repositories: vscode-java-pack
+          permission-contents: read
+          permission-actions: write
+
+      - name: Queue team-memory request
+        uses: microsoft/IssueLens/.github/actions/queue-team-memory@61a9e9a5ff2f9514a3bdd351a0721235cd0a2813
+        with:
+          dispatch-token: ${{ steps.dispatch-token.outputs.token }}
+          coordinator-repository: microsoft/vscode-java-pack
+          coordinator-workflow: team-memory-coordinator.yml
+          coordinator-ref: main
+          workflow-inputs: >-
+            {"source_repository":"${{ github.repository }}",
+             "source_run_id":"${{ github.run_id }}",
+             "source_run_attempt":"${{ github.run_attempt }}",
+             "push_before":"${{ github.event.before }}",
+             "push_after":"${{ github.sha }}"}

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "sourceSnapshots": {
+    "language": {
+      "repository": "https://github.com/redhat-developer/vscode-java.git",
+      "commit": "2aa8f03dd481010f4bc956d79392232a5cd2d865",
+      "extensionVersion": "1.60.0"
+    },
+    "debug": {
+      "repository": "https://github.com/microsoft/vscode-java-debug.git",
+      "commit": "88655be0be3535f0f18f0a095907bbc4e7568780",
+      "extensionVersion": "0.60.1"
+    },
+    "test": {
+      "repository": "https://github.com/microsoft/vscode-java-test.git",
+      "commit": "049bef248c113ed500317f5fb0ca834a57c15e87",
+      "extensionVersion": "0.47.0"
+    },
+    "maven": {
+      "repository": "https://github.com/microsoft/vscode-maven.git",
+      "commit": "b172879bcaebca427d55bf73713cbf690b00e802",
+      "extensionVersion": "0.46.0"
+    },
+    "gradle": {
+      "repository": "https://github.com/microsoft/vscode-gradle.git",
+      "commit": "f64a09c5da15ea1126c84ecc51dce37d0b695fe3",
+      "extensionVersion": "3.19.0"
+    },
+    "project": {
+      "repository": "https://github.com/microsoft/vscode-java-dependency.git",
+      "commit": "5118bf7d0c885af515d989309d897db63c7444e6",
+      "extensionVersion": "0.27.7"
+    },
+    "help": {
+      "repository": "https://github.com/microsoft/vscode-java-pack.git",
+      "commit": "a917c58e0c2d25904d84b7b91e51415fe4cadee9",
+      "extensionVersion": "0.31.2"
+    }
+  },
+  "nativeComponents": {
+    "jdtls": {
+      "repository": "https://github.com/eclipse-jdtls/eclipse.jdt.ls.git",
+      "commit": "7b9415cc784340d8e94a835667b3a193694527f2",
+      "version": "1.65.0-SNAPSHOT",
+      "path": "native/jdtls"
+    },
+    "javaDebug": {
+      "repository": "https://github.com/microsoft/java-debug.git",
+      "commit": "ad0df739f5fd3eb5f7c63296cd85b0d3e59ff0df",
+      "version": "0.53.2",
+      "path": "native/java-debug"
+    },
+    "gradleBuildServer": {
+      "repository": "https://github.com/microsoft/build-server-for-gradle.git",
+      "commit": "edf091365136d119fae8543f0484ac24ad027aad",
+      "path": "native/gradle-build-server"
+    },
+    "testPlugin": {
+      "source": "vscode-java-test/java-extension",
+      "version": "0.43.1",
+      "path": "native/test-plugin"
+    },
+    "mavenPlugin": {
+      "source": "vscode-maven/jdtls.ext",
+      "version": "0.39.0",
+      "path": "native/maven-plugin"
+    },
+    "projectPlugin": {
+      "source": "vscode-java-dependency/jdtls.ext",
+      "version": "0.24.1",
+      "path": "native/project-plugin"
+    },
+    "gradlePlugin": {
+      "source": "vscode-gradle",
+      "version": "0.5.4",
+      "path": "native/gradle"
+    }
+  },
+  "buildJdk": {
+    "version": "25.0.5.1+2",
+    "platform": "windows-x64",
+    "url": "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip",
+    "sha256": "849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b"
+  }
+}

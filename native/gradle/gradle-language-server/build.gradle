@@ -1,0 +1,81 @@
+plugins {
+  id "java"
+  id "application"
+}
+
+java {
+  sourceCompatibility = JavaVersion.VERSION_17
+  targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories  {
+  mavenCentral()
+  maven {
+    url "https://groovy.jfrog.io/artifactory/plugins-release"
+  }
+}
+
+application {
+  applicationName = "gradle-language-server"
+  mainClass = "com.microsoft.gradle.GradleLanguageServer"
+}
+
+dependencies {
+  implementation "org.eclipse.lsp4j:org.eclipse.lsp4j:0.24.0"
+  implementation "org.eclipse.lsp4j:org.eclipse.lsp4j.jsonrpc:0.24.0"
+  implementation "com.google.guava:guava:33.4.0-jre"
+  implementation "org.codehaus.groovy:groovy-eclipse-batch:4.0.33-02"
+  implementation "com.google.code.gson:gson:2.9.1"
+  implementation "org.apache.bcel:bcel:6.6.1"
+  testImplementation "org.junit.jupiter:junit-jupiter-api:5.8.1"
+  testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.8.1"
+  testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.8.1"
+}
+
+ext.mainClass = "com.microsoft.gradle.GradleLanguageServer"
+
+def mainJavaDir = 'src/main/java';
+def mainResourcesDir = 'src/main/resources';
+
+sourceSets {
+  main {
+    java {
+      srcDirs mainJavaDir
+    }
+    resources {
+      srcDirs mainResourcesDir
+    }
+  }
+}
+
+test {
+  useJUnitPlatform()
+  // MavenCentralCompletionHandler calls search.maven.org on every completion.
+  // The assertions here are satisfied by the offline index that
+  // MavenIndexCompletionHandler ships, so that call is dead weight for the tests
+  // and it is unreachable from a network isolated build agent anyway.
+  // Routing HTTP through a closed loopback port keeps the request on the machine.
+  // The handler already treats a failed lookup as "no suggestions", so this
+  // reproduces exactly what the shipped code does without a network round trip.
+  systemProperty 'http.proxyHost', '127.0.0.1'
+  systemProperty 'http.proxyPort', '1'
+  systemProperty 'https.proxyHost', '127.0.0.1'
+  systemProperty 'https.proxyPort', '1'
+  systemProperty 'http.nonProxyHosts', ''
+}
+
+spotless {
+  java {
+    importOrder()
+    eclipse()
+    removeUnusedImports()
+    trimTrailingWhitespace()
+    targetExclude "build/**"
+  }
+}
+
+compileJava.dependsOn 'spotlessCheck'
+
+project.tasks.named("processResources") {
+  duplicatesStrategy = 'include'
+}

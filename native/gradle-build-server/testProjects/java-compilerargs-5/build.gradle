@@ -1,0 +1,7 @@
+plugins {
+	id 'java'
+}
+
+tasks.withType(JavaCompile) {
+	options.compilerArgs << "-Xlint:all" << "-source" << "1.8" << "-target" << "9"
+}

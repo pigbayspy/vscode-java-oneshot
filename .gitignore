@@ -1,4 +1,16 @@
 node_modules/
 out/
+dist/
+server/
+.cache/
+.toolchain/
 *.vsix
 .DS_Store
+
+# Native build outputs
+native/**/target/
+native/**/build/
+native/**/.gradle/
+native/**/bin/
+native/**/dist/
+native/**/node_modules/

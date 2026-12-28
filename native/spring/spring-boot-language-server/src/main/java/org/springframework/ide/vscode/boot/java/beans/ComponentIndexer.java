@@ -1,0 +1,537 @@
+/*******************************************************************************
+ * Copyright (c) 2017, 2026 Pivotal, Inc.
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v1.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/legal/epl-v10.html
+ *
+ * Contributors:
+ *     Pivotal, Inc. - initial API and implementation
+ *******************************************************************************/
+package org.springframework.ide.vscode.boot.java.beans;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+
+import org.eclipse.jdt.core.dom.ASTNode;
+import org.eclipse.jdt.core.dom.ASTVisitor;
+import org.eclipse.jdt.core.dom.AbstractTypeDeclaration;
+import org.eclipse.jdt.core.dom.Annotation;
+import org.eclipse.jdt.core.dom.AnnotationTypeDeclaration;
+import org.eclipse.jdt.core.dom.Block;
+import org.eclipse.jdt.core.dom.Expression;
+import org.eclipse.jdt.core.dom.IMethodBinding;
+import org.eclipse.jdt.core.dom.ITypeBinding;
+import org.eclipse.jdt.core.dom.MethodDeclaration;
+import org.eclipse.jdt.core.dom.MethodInvocation;
+import org.eclipse.jdt.core.dom.RecordDeclaration;
+import org.eclipse.jdt.core.dom.SimpleName;
+import org.eclipse.jdt.core.dom.TypeDeclaration;
+import org.eclipse.lsp4j.Location;
+import org.springframework.ide.vscode.boot.java.Annotations;
+import org.springframework.ide.vscode.boot.java.annotations.AnnotationHierarchies;
+import org.springframework.ide.vscode.boot.java.data.DataRepositoryIndexer;
+import org.springframework.ide.vscode.boot.java.events.EventListenerIndexElement;
+import org.springframework.ide.vscode.boot.java.events.EventListenerIndexer;
+import org.springframework.ide.vscode.boot.java.events.EventPublisherIndexElement;
+import org.springframework.ide.vscode.boot.java.springai.SpringAiIndexer;
+import org.springframework.ide.vscode.boot.java.handlers.SpringComponentIndexer;
+import org.springframework.ide.vscode.boot.java.reconcilers.NotRegisteredBeansReconciler;
+import org.springframework.ide.vscode.boot.java.reconcilers.RequiredCompleteAstException;
+import org.springframework.ide.vscode.boot.java.requestmapping.RequestMappingIndexer;
+import org.springframework.ide.vscode.boot.java.requestmapping.WebConfigJavaIndexer;
+import org.springframework.ide.vscode.boot.java.utils.ASTUtils;
+import org.springframework.ide.vscode.boot.java.utils.SpringIndexerJavaContext;
+import org.springframework.ide.vscode.commons.protocol.spring.AnnotationMetadata;
+import org.springframework.ide.vscode.commons.protocol.spring.AotProcessorElement;
+import org.springframework.ide.vscode.commons.protocol.spring.Bean;
+import org.springframework.ide.vscode.commons.protocol.spring.BeanMethodContainerElement;
+import org.springframework.ide.vscode.commons.protocol.spring.BeanRegistrarElement;
+import org.springframework.ide.vscode.commons.protocol.spring.DefaultValues;
+import org.springframework.ide.vscode.commons.protocol.spring.InjectionPoint;
+import org.springframework.ide.vscode.commons.protocol.spring.SpringIndexElement;
+import org.springframework.ide.vscode.commons.util.BadLocationException;
+import org.springframework.ide.vscode.commons.util.text.DocumentRegion;
+import org.springframework.ide.vscode.commons.util.text.TextDocument;
+import org.springframework.stereotype.Component;
+
+/**
+ * @author Martin Lippert
+ * @author Kris De Volder
+ */
+@Component
+public class ComponentIndexer implements SpringComponentIndexer {
+
+	private final DataRepositoryIndexer dataRepositoryIndexer;
+
+	public ComponentIndexer(DataRepositoryIndexer dataRepositoryIndexer) {
+		this.dataRepositoryIndexer = dataRepositoryIndexer;
+	}
+
+	@Override
+	public void index(TypeDeclaration typeDeclaration, SpringIndexerJavaContext context) throws Exception {
+		AnnotationHierarchies annotationHierarchies = AnnotationHierarchies.get(typeDeclaration);
+
+		// check for repository beans
+		Bean bean = this.dataRepositoryIndexer.createReppsitoryBean(typeDeclaration, context);
+
+		boolean isComponment = annotationHierarchies.isAnnotatedWith(typeDeclaration.resolveBinding(), Annotations.COMPONENT)
+				|| annotationHierarchies.isAnnotatedWith(typeDeclaration.resolveBinding(), Annotations.NAMED_JAKARTA)
+				|| annotationHierarchies.isAnnotatedWith(typeDeclaration.resolveBinding(), Annotations.NAMED_JAVAX);
+		if (bean == null && isComponment) {
+			bean = indexComponent(typeDeclaration, context, context.getDoc());
+		}
+
+		if (bean != null) {
+			postProcessComponent(bean, typeDeclaration, context, context.getDoc());
+		}
+		else {
+			// check for event listener implementations on classes that are not annotated with component, but created via bean methods (for example)
+			indexEventListenerInterfaceImplementation(null, typeDeclaration, context, context.getDoc());
+			indexBeanRegistrarImplementation(null, typeDeclaration, context, context.getDoc());
+			indexBeanMethods(null, typeDeclaration, context, context.getDoc());
+			indexAotProcessors(typeDeclaration, context);
+			indexConfigurationProperties(null, typeDeclaration, context, context.getDoc());
+			SpringAiIndexer.indexSpringAiMethods(null, typeDeclaration, context, context.getDoc());
+		}
+	}
+
+	private Bean indexComponent(TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		return BeanUtils.createBean(type, doc, BeanUtils.COMPONENT_LABEL_STRATEGY);
+	}
+	
+	private void postProcessComponent(Bean beanDefinition, TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		// event publisher checks
+		boolean usesEventPublisher = false;
+		for (InjectionPoint injectionPoint : beanDefinition.getInjectionPoints()) {
+			if (Annotations.EVENT_PUBLISHER.equals(injectionPoint.getType())) {
+				usesEventPublisher = true;
+			}
+		}
+		
+		if (usesEventPublisher) {
+			if (context.isFullAst()) {
+				scanEventPublisherInvocations(type, beanDefinition, context, doc);
+			}
+			else {
+				throw new RequiredCompleteAstException();
+			}
+		}
+		
+		indexBeanMethods(beanDefinition, type, context, doc);
+		indexEventListeners(beanDefinition, type, context, doc);
+		indexEventListenerInterfaceImplementation(beanDefinition, type, context, doc);
+		indexRequestMappings(beanDefinition, type, context, doc);
+		indexConfigurationProperties(beanDefinition, type, context, doc);
+		indexBeanRegistrarImplementation(beanDefinition, type, context, doc);
+		indexWebConfig(beanDefinition, type, context, doc);
+		SpringAiIndexer.indexSpringAiMethods(beanDefinition, type, context, doc);
+		
+		SpringBootApplicationIndexer.createIndexElement(type, context);
+
+		context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), beanDefinition));
+	}
+	
+	@Override
+	public void index(RecordDeclaration recordDeclaration, SpringIndexerJavaContext context) throws Exception {
+		AnnotationHierarchies annotationHierarchies = AnnotationHierarchies.get(recordDeclaration);
+		ITypeBinding typeBinding = recordDeclaration.resolveBinding();
+		if (typeBinding == null) return;
+
+		boolean isComponent = annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.COMPONENT)
+				|| annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.NAMED_JAKARTA)
+				|| annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.NAMED_JAVAX);
+
+		if (isComponent) {
+			Bean beanDefinition = BeanUtils.createBean(recordDeclaration, context.getDoc(), BeanUtils.COMPONENT_LABEL_STRATEGY);
+			if (beanDefinition != null) {
+				indexConfigurationProperties(beanDefinition, recordDeclaration, context, context.getDoc());
+				context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), beanDefinition));
+			}
+		}
+		else {
+			// handles @ConfigurationProperties records that are not @Component
+			indexConfigurationProperties(null, recordDeclaration, context, context.getDoc());
+		}
+	}
+	
+	@Override
+	public void index(AnnotationTypeDeclaration annotationDeclaration, SpringIndexerJavaContext context) throws Exception {
+		SpringBootApplicationIndexer.createIndexElement(annotationDeclaration, context);
+	}
+	
+	private void indexConfigurationProperties(Bean beanDefinition, AbstractTypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) {
+		AnnotationHierarchies annotationHierarchies = AnnotationHierarchies.get(type);
+		ITypeBinding typeBinding = type.resolveBinding();
+
+		if (typeBinding != null && annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.CONFIGURATION_PROPERTIES)) {
+			ConfigurationPropertiesIndexer.indexConfigurationProperties(beanDefinition, type, context, doc);
+		}
+	}
+
+	private void indexBeanMethods(final Bean bean, TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		AnnotationHierarchies annotationHierarchies = AnnotationHierarchies.get(type);
+
+		SpringIndexElement parent = bean;
+
+		if (bean == null) {
+			ITypeBinding typeBinding = type.resolveBinding();
+			if (typeBinding == null) {
+				return;
+			}
+
+			Location location = new Location(doc.getUri(), doc.toRange(type.getName().getStartPosition(), type.getName().getLength()));
+			String typeName = typeBinding.getQualifiedName();
+			parent = new BeanMethodContainerElement(location, typeName);
+		}
+		else if (!bean.isConfiguration()) {
+			return;
+		}
+		
+		MethodDeclaration[] methods = type.getMethods();
+		if (methods == null) {
+			return;
+		}
+
+		for (int i = 0; i < methods.length; i++) {
+			MethodDeclaration methodDecl = methods[i];
+			Collection<Annotation> annotations = ASTUtils.getAnnotations(methodDecl);
+
+			for (Annotation annotation : annotations) {
+				ITypeBinding typeBinding = annotation.resolveTypeBinding();
+
+				boolean isBeanMethod = annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.BEAN);
+				if (isBeanMethod) {
+					BeansIndexer.indexBeanMethod(parent, annotation, context, doc);
+				}
+			}
+		}
+		
+		if (bean == null && parent.getChildren().size() > 0) {
+			context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), parent));
+		}
+	}
+
+	private void indexEventListeners(Bean bean, TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) {
+		AnnotationHierarchies annotationHierarchies = AnnotationHierarchies.get(type);		
+		
+		MethodDeclaration[] methods = type.getMethods();
+		if (methods == null) {
+			return;
+		}
+
+		for (int i = 0; i < methods.length; i++) {
+			MethodDeclaration methodDecl = methods[i];
+			Collection<Annotation> annotations = ASTUtils.getAnnotations(methodDecl);
+
+			for (Annotation annotation : annotations) {
+				ITypeBinding typeBinding = annotation.resolveTypeBinding();
+
+				boolean isEventListenerAnnotation = annotationHierarchies.isAnnotatedWith(typeBinding, Annotations.EVENT_LISTENER);
+				if (isEventListenerAnnotation) {
+					EventListenerIndexer.indexEventListener(bean, annotation, context, doc);
+				}
+			}
+		}
+	}
+
+	private void indexRequestMappings(Bean controller, TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) {
+		RequestMappingIndexer.indexRequestMappings(controller, type, type.resolveBinding(), context, doc);
+	}
+
+	private void scanEventPublisherInvocations(AbstractTypeDeclaration typeDeclaration, Bean component, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		typeDeclaration.accept(new ASTVisitor() {
+
+			@Override
+			public boolean visit(MethodInvocation methodInvocation) {
+				try {
+					String methodName = methodInvocation.getName().toString();
+					if ("publishEvent".equals(methodName)) {
+
+						IMethodBinding methodBinding = methodInvocation.resolveMethodBinding();
+						ITypeBinding invocationDeclaringClass = methodBinding != null ? methodBinding.getDeclaringClass() : null;
+						boolean doesInvokeEventPublisher = invocationDeclaringClass != null
+								&& Annotations.EVENT_PUBLISHER.equals(invocationDeclaringClass.getQualifiedName());
+						if (doesInvokeEventPublisher) {
+							List<?> arguments = methodInvocation.arguments();
+							if (arguments != null && arguments.size() == 1) {
+
+								ITypeBinding eventTypeBinding = ((Expression) arguments.get(0)).resolveTypeBinding();
+								if (eventTypeBinding != null) {
+
+									DocumentRegion nodeRegion = ASTUtils.nodeRegion(doc, methodInvocation);
+									Location location = new Location(doc.getUri(), nodeRegion.asRange());
+
+									Set<String> typesFromhierarchy = ASTUtils.findSupertypes(eventTypeBinding);
+
+									// hashed over the method that publishes the event where there is one, so that
+									// changes around the publishing call are detected, not just changes to the call
+									MethodDeclaration publishingMethod = findEnclosingMethod(methodInvocation);
+									context.markAsOwnIndexElement(publishingMethod != null ? publishingMethod : methodInvocation);
+									String contentHash = ASTUtils.contentHash(doc, publishingMethod != null ? publishingMethod : methodInvocation);
+
+									EventPublisherIndexElement eventPublisherIndexElement = new EventPublisherIndexElement(eventTypeBinding.getQualifiedName(), location, typesFromhierarchy, contentHash);
+									component.addChild(eventPublisherIndexElement);
+								}
+							}
+						}
+					}
+				}
+				catch (BadLocationException e) {
+					throw new RuntimeException(e);
+				}
+				return super.visit(methodInvocation);
+			}
+		});
+	}
+	
+	private void indexAotProcessors(TypeDeclaration typeDeclaration, SpringIndexerJavaContext context) {
+		ITypeBinding typeBinding = typeDeclaration.resolveBinding();
+		if (typeBinding == null) return;
+		
+		if (ASTUtils.isAnyTypeInHierarchy(typeBinding, NotRegisteredBeansReconciler.AOT_BEANS)) {
+			String type = typeBinding.getQualifiedName();
+			String docUri = context.getDocURI();
+			
+			AotProcessorElement aotProcessorElement = new AotProcessorElement(type, docUri);
+			context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), aotProcessorElement));
+		}
+	}
+
+	private void indexEventListenerInterfaceImplementation(Bean bean, TypeDeclaration typeDeclaration, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		ITypeBinding typeBinding = typeDeclaration.resolveBinding();
+		if (typeBinding == null) return;
+
+		ITypeBinding inTypeHierarchy = ASTUtils.findInTypeHierarchy(typeBinding, Set.of(Annotations.APPLICATION_LISTENER));
+		if (inTypeHierarchy == null) return;
+
+		MethodDeclaration handleEventMethod = findHandleEventMethod(typeDeclaration);
+		if (handleEventMethod == null) return;
+
+		IMethodBinding methodBinding = handleEventMethod.resolveBinding();
+		ITypeBinding[] parameterTypes = methodBinding.getParameterTypes();
+		if (parameterTypes != null && parameterTypes.length == 1) {
+
+			// a type variable - a generic listener class - receives the events of its bound
+			ITypeBinding eventType = EventListenerIndexer.eventTypeOf(parameterTypes[0]);
+			String eventTypeFq = eventType.getQualifiedName();
+
+			DocumentRegion nodeRegion = ASTUtils.nodeRegion(doc, handleEventMethod.getName());
+			Location handleMethodLocation = new Location(doc.getUri(), nodeRegion.asRange());
+
+			Collection<Annotation> annotationsOnHandleEventMethod = ASTUtils.getAnnotations(handleEventMethod);
+			AnnotationMetadata[] handleEventMethodAnnotations = ASTUtils.getAnnotationsMetadata(annotationsOnHandleEventMethod, doc);
+
+			context.markAsOwnIndexElement(handleEventMethod);
+			EventListenerIndexElement eventElement = new EventListenerIndexElement(eventTypeFq, Set.of(), handleMethodLocation, typeBinding.getQualifiedName(),
+					handleEventMethod.getName().getIdentifier(), handleEventMethodAnnotations, ASTUtils.contentHash(doc, handleEventMethod));
+
+			if (bean != null) {
+				bean.addChild(eventElement);
+			}
+			else {
+				context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), eventElement));
+			}
+		}
+	}
+
+	private static MethodDeclaration findEnclosingMethod(ASTNode node) {
+		for (ASTNode current = node.getParent(); current != null; current = current.getParent()) {
+			if (current instanceof MethodDeclaration method) {
+				return method;
+			}
+		}
+		return null;
+	}
+
+	private MethodDeclaration findHandleEventMethod(TypeDeclaration type) {
+		MethodDeclaration[] methods = type.getMethods();
+		
+		for (MethodDeclaration method : methods) {
+			IMethodBinding binding = method.resolveBinding();
+			if (binding == null) {
+				continue;
+			}
+
+			String name = binding.getName();
+
+			if (name != null && name.equals("onApplicationEvent")) {
+				return method;
+			}
+		}
+		return null;
+	}
+	
+	private MethodDeclaration findRegisterMethod(TypeDeclaration type, ITypeBinding beanRegistrarType) {
+		IMethodBinding[] beanRegistrarMethods = beanRegistrarType.getDeclaredMethods();
+		if (beanRegistrarMethods == null || beanRegistrarMethods.length != 1 || !"register".equals(beanRegistrarMethods[0].getName())) {
+			return null;
+		}
+		
+		MethodDeclaration[] methods = type.getMethods();
+		
+		for (MethodDeclaration method : methods) {
+			IMethodBinding binding = method.resolveBinding();
+			if (binding == null) {
+				continue;
+			}
+
+			boolean overrides = binding.overrides(beanRegistrarMethods[0]);
+			if (overrides) {
+				return method;
+			}
+		}
+
+		return null;
+	}
+	
+	private void indexBeanRegistrarImplementation(SpringIndexElement parentNode, TypeDeclaration typeDeclaration, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		ITypeBinding typeBinding = typeDeclaration.resolveBinding();
+		if (typeBinding == null) return;
+
+		ITypeBinding inTypeHierarchy = ASTUtils.findInTypeHierarchy(typeBinding, Set.of(Annotations.BEAN_REGISTRAR_INTERFACE));
+		if (inTypeHierarchy == null) return;
+
+		MethodDeclaration registerMethod = findRegisterMethod(typeDeclaration, inTypeHierarchy);
+		if (registerMethod == null) return;
+
+		if (!context.isFullAst()) { // needs full method bodies to continue
+			throw new RequiredCompleteAstException();
+		}
+
+		if (parentNode == null) { // need to create and register bean element
+			String name = typeBinding.getName();
+			String type = typeBinding.getQualifiedName();
+
+			SimpleName typeNameNode = typeDeclaration.getName();
+			Location location = new Location(doc.getUri(), doc.toRange(typeNameNode.getStartPosition(), typeNameNode.getLength()));
+
+			parentNode = new BeanRegistrarElement(name, type, location);
+
+			context.getGeneratedIndexElements().add(new CachedIndexElement(context.getDocURI(), parentNode));
+		}
+
+		scanBeanRegistryInvocations(parentNode, registerMethod.getBody(), context, doc);
+	}
+	
+	private void indexWebConfig(Bean beanDefinition, TypeDeclaration type, SpringIndexerJavaContext context, TextDocument doc) {
+		WebConfigJavaIndexer.indexWebConfig(beanDefinition, type, context, doc);
+	}
+
+	private void scanBeanRegistryInvocations(SpringIndexElement parent, Block body, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		if (body == null) {
+			return;
+		}
+
+		body.accept(new ASTVisitor() {
+
+			@Override
+			public boolean visit(MethodInvocation methodInvocation) {
+				String methodName = methodInvocation.getName().toString();
+				if ("registerBean".equals(methodName)) {
+
+					IMethodBinding methodBinding = methodInvocation.resolveMethodBinding();
+					ITypeBinding declaringClass = methodBinding != null ? methodBinding.getDeclaringClass() : null;
+
+					if (declaringClass != null && Annotations.BEAN_REGISTRY_INTERFACE.equals(declaringClass.getQualifiedName())) {
+
+						@SuppressWarnings("unchecked")
+						List<Expression> arguments = methodInvocation.arguments();
+						List<ITypeBinding> types = new ArrayList<>();
+
+						for (Expression argument : arguments) {
+							ITypeBinding typeBinding = argument.resolveTypeBinding();
+							if (typeBinding != null) {
+								types.add(typeBinding);
+							}
+							else {
+								return true;
+							}
+						}
+
+						try {
+							if (arguments.size() == 1 && "java.lang.Class".equals(types.get(0).getBinaryName())) {
+								// <T> String registerBean(Class<T> beanClass);
+
+								ITypeBinding typeBinding = types.get(0);
+								ITypeBinding[] typeParameters = typeBinding.getTypeArguments();
+								if (typeParameters != null && typeParameters.length == 1) {
+									String typeParamName = typeParameters[0].getBinaryName();
+
+									String beanName = BeanUtils.getBeanNameFromType(typeParameters[0].getName());
+									String beanType = typeParamName;
+
+									addChildBeanFromRegistryInvocation(parent, beanName, beanType, typeParameters[0], methodInvocation, context, doc);
+								}
+							}
+							else if (arguments.size() == 2 && "java.lang.String".equals(types.get(0).getQualifiedName()) && "java.lang.Class".equals(types.get(1).getBinaryName())) {
+								// <T> void registerBean(String name, Class<T> beanClass);
+
+								String beanName = ASTUtils.getExpressionValueAsString(arguments.get(0));
+
+								ITypeBinding typeBinding = types.get(1);
+								ITypeBinding[] typeParameters = typeBinding.getTypeArguments();
+								if (typeParameters != null && typeParameters.length == 1) {
+									String typeParamName = typeParameters[0].getBinaryName();
+									String beanType = typeParamName;
+
+									addChildBeanFromRegistryInvocation(parent, beanName, beanType, typeParameters[0], methodInvocation, context, doc);
+								}
+							}
+							else if (arguments.size() == 2 && "java.lang.Class".equals(types.get(0).getBinaryName()) && "java.util.function.Consumer".equals(types.get(1).getBinaryName())) {
+								// <T> String registerBean(Class<T> beanClass, Consumer<Spec<T>> customizer);
+
+								ITypeBinding typeBinding = types.get(0);
+								ITypeBinding[] typeParameters = typeBinding.getTypeArguments();
+								if (typeParameters != null && typeParameters.length == 1) {
+									String typeParamName = typeParameters[0].getBinaryName();
+
+									String beanName = BeanUtils.getBeanNameFromType(typeParameters[0].getName());
+									String beanType = typeParamName;
+
+									addChildBeanFromRegistryInvocation(parent, beanName, beanType, typeParameters[0], methodInvocation, context, doc);
+								}
+							}
+							else if (arguments.size() == 3 && "java.lang.String".equals(types.get(0).getQualifiedName())
+									&& "java.lang.Class".equals(types.get(1).getBinaryName()) && "java.util.function.Consumer".equals(types.get(2).getBinaryName())) {
+								// <T> void registerBean(String name, Class<T> beanClass, Consumer<Spec<T>> customizer);
+
+								String beanName = ASTUtils.getExpressionValueAsString(arguments.get(0));
+
+								ITypeBinding typeBinding = types.get(1);
+								ITypeBinding[] typeParameters = typeBinding.getTypeArguments();
+								if (typeParameters != null && typeParameters.length == 1) {
+									String typeParamName = typeParameters[0].getBinaryName();
+									String beanType = typeParamName;
+
+									addChildBeanFromRegistryInvocation(parent, beanName, beanType, typeParameters[0], methodInvocation, context, doc);
+								}
+							}
+						}
+						catch (BadLocationException e) {
+							throw new RuntimeException(e);
+						}
+					}
+				}
+				return super.visit(methodInvocation);
+			}
+		});
+	}
+	
+	public void addChildBeanFromRegistryInvocation(SpringIndexElement parentNode, String beanName, String beanType, ITypeBinding beanTypeBinding, ASTNode node, SpringIndexerJavaContext context, TextDocument doc) throws BadLocationException {
+		Location location = new Location(doc.getUri(), doc.toRange(node.getStartPosition(), node.getLength()));
+		
+		String name = BeanUtils.COMPONENT_LABEL_STRATEGY.createLabel(beanName, null, beanType);
+		
+		InjectionPoint[] injectionPoints = DefaultValues.EMPTY_INJECTION_POINTS;
+		Set<String> supertypes = ASTUtils.findSupertypes(beanTypeBinding);
+		
+		AnnotationMetadata[] annotations = DefaultValues.EMPTY_ANNOTATIONS;
+		
+		Bean bean = new Bean(beanName, beanType, location, injectionPoints, supertypes, annotations, false, name);
+		parentNode.addChild(bean);
+	}
+	
+}

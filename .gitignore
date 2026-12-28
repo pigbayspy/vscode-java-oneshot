@@ -2,6 +2,9 @@ node_modules/
 out/
 dist/
 server/
+# Spring's fixed-name JDT LS plugins are runtime artifacts.
+!modules/spring/server/
+!modules/spring/server/*.jar
 # These are Gradle frontend sources, not generated server output.
 !modules/gradle/src/server/
 !modules/gradle/src/server/*.ts
@@ -23,3 +26,11 @@ native/gradle/gradle-server/src/main/resources/gradle-plugin.jar
 native/gradle/extension/jdtls.ext/com.microsoft.gradle.bs.importer/lib/
 modules/**/build/
 modules/**/lib/
+# Spring Tools keeps its TypeScript frontend sources in lib/.
+!modules/spring/lib/
+!modules/spring/lib/**
+# Keep Spring runtime JARs despite the generic frontend lib ignore.
+!modules/spring-dashboard/lib/
+!modules/spring-dashboard/lib/java-extension.jar
+!modules/spring/language-server/lib/
+!modules/spring/language-server/lib/*.jar

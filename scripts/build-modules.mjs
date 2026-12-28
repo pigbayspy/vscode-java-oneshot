@@ -11,6 +11,9 @@ const builds = {
   gradle: [['run', 'compile']],
   project: [['run', 'compile']],
   help: [['run', 'compile']],
+  spring: [['run', 'compile'], ['run', 'check-types']],
+  'spring-initializr': [['run', 'compile']],
+  'spring-dashboard': [['run', 'compile'], ['run', 'webpack']],
 };
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
 const selected = onlyArg

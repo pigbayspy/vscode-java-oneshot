@@ -94,6 +94,9 @@ const integratedIds = [
   'vscjava.vscode-maven',
   'vscjava.vscode-gradle',
   'vscjava.vscode-java-pack',
+  'vmware.vscode-spring-boot',
+  'vscjava.vscode-spring-initializr',
+  'vscjava.vscode-spring-boot-dashboard',
 ];
 const dynamicLookupAllowlist = new Set([
   'modules/gradle/src/util/config.ts',
@@ -102,6 +105,8 @@ const dynamicLookupAllowlist = new Set([
   'modules/project/src/controllers/projectController.ts',
   'modules/project/src/upgrade/utility.ts',
   'modules/test/src/commands/navigation/navigationCommands.ts',
+  'modules/spring/lib/copilot/index.ts',
+  'modules/spring/lib/java-tooling.ts',
 ]);
 const extensionsAllAllowlist = new Set([
   'modules/help/src/ext-guide/index.ts',
@@ -160,16 +165,20 @@ function inspectSources(directory) {
   }
 }
 
-for (const moduleName of ['language', 'debug', 'test', 'maven', 'gradle', 'project', 'help']) {
-  inspectSources(path.join(root, 'modules', moduleName, 'src'));
-}
+const moduleSourceRoots = [
+  ...['language', 'debug', 'test', 'maven', 'gradle', 'project', 'help', 'spring-initializr', 'spring-dashboard']
+    .map((moduleName) => path.join(root, 'modules', moduleName, 'src')),
+  path.join(root, 'modules', 'spring', 'lib'),
+  path.join(root, 'modules', 'spring', 'commons-vscode', 'src'),
+];
+for (const sourceRoot of moduleSourceRoots) inspectSources(sourceRoot);
 assert.deepEqual(violations, [], violations.join('\n'));
 
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert.equal(manifest.extensionDependencies, undefined, 'The merged extension must not declare extensionDependencies');
 assert.equal(manifest.extensionPack, undefined, 'The merged extension must not declare extensionPack');
 
-const telemetryModules = ['debug', 'test', 'maven', 'gradle', 'project', 'help'];
+const telemetryModules = ['debug', 'test', 'maven', 'gradle', 'project', 'help', 'spring-initializr', 'spring-dashboard'];
 for (const moduleName of ['language', ...telemetryModules]) {
   const moduleManifest = JSON.parse(readFileSync(path.join(root, 'modules', moduleName, 'package.json'), 'utf8'));
   for (const key of ['aiKey', 'segmentWriteKey', 'segmentWriteKeyDebug']) {

@@ -1,0 +1,213 @@
+{
+  "name": "vscode-spring-initializr",
+  "displayName": "Spring Initializr Java Support",
+  "description": "A lightweight extension based on Spring Initializr to generate quick start Spring Boot Java projects.",
+  "version": "0.12.1",
+  "icon": "resources/logo.png",
+  "publisher": "vscjava",
+  "homepage": "https://github.com/Microsoft/vscode-spring-initializr",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Microsoft/vscode-spring-initializr.git"
+  },
+  "engines": {
+    "vscode": "^1.75.0",
+    "node": ">=20.9.0"
+  },
+  "capabilities": {
+    "virtualWorkspaces": true
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:.vscode/NEWLY_CREATED_BY_SPRING_INITIALIZR"
+  ],
+  "main": "./dist/extension",
+  "contributes": {
+    "commands": [
+      {
+        "command": "spring.initializr.createProject",
+        "title": "Create a Spring Boot Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.maven-project",
+        "title": "Create a Maven Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.gradle-project",
+        "title": "Create a Gradle Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.gradle-project-kotlin",
+        "title": "Create a Gradle Project with Kotlin DSL...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.addStarters",
+        "title": "Add Starters...",
+        "category": "Spring Initializr"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "spring.initializr.createProject",
+          "when": "never"
+        },
+        {
+          "command": "spring.initializr.maven-project",
+          "when": "!virtualWorkspace"
+        },
+        {
+          "command": "spring.initializr.gradle-project",
+          "when": "!virtualWorkspace"
+        }
+      ],
+      "editor/context": [
+        {
+          "when": "resourceFilename == pom.xml",
+          "command": "spring.initializr.addStarters",
+          "group": "SpringInitializr"
+        }
+      ],
+      "explorer/context": [
+        {
+          "when": "resourceFilename == pom.xml",
+          "command": "spring.initializr.addStarters",
+          "group": "SpringInitializr"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Spring Initializr",
+      "properties": {
+        "spring.initializr.serviceUrl": {
+          "default": [
+            "https://start.spring.io"
+          ],
+          "type": [
+            "string",
+            "array"
+          ],
+          "pattern": "https?://.+",
+          "scope": "window",
+          "description": "Spring Initializr Service URL(s). If more than one url is specified, it requires you to select one every time you create a project."
+        },
+        "spring.initializr.defaultLanguage": {
+          "default": "",
+          "type": "string",
+          "enum": [
+            "",
+            "Java",
+            "Kotlin",
+            "Groovy"
+          ],
+          "scope": "window",
+          "description": "Default language."
+        },
+        "spring.initializr.defaultJavaVersion": {
+          "default": "",
+          "type": "string",
+          "enum": [
+            "",
+            "11",
+            "15",
+            "8"
+          ],
+          "scope": "window",
+          "description": "Default Java version."
+        },
+        "spring.initializr.defaultGroupId": {
+          "default": "com.example",
+          "type": "string",
+          "scope": "window",
+          "description": "Default value for Group Id."
+        },
+        "spring.initializr.defaultArtifactId": {
+          "default": "demo",
+          "type": "string",
+          "scope": "window",
+          "description": "Default value for Artifact Id."
+        },
+        "spring.initializr.defaultPackaging": {
+          "default": "",
+          "type": "string",
+          "enum": [
+            "",
+            "JAR",
+            "WAR"
+          ],
+          "scope": "window",
+          "description": "Default packaging."
+        },
+        "spring.initializr.defaultOpenProjectMethod": {
+          "default": "",
+          "type": "string",
+          "scope": "window",
+          "description": "Default method of opening newly generated project",
+          "enum": [
+            "",
+            "Open",
+            "Add to Workspace"
+          ]
+        },
+        "spring.initializr.parentFolder": {
+          "default": "artifactId",
+          "type": "string",
+          "enum": [
+            "artifactId",
+            "none"
+          ],
+          "enumDescriptions": [
+            "Place project in a folder named after Artifact Id",
+            "Do not create a folder for the project"
+          ],
+          "scope": "window",
+          "description": "Controls if a new sub-folder should be created for the newly generated project."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "webpack --mode production",
+    "compile": "webpack --mode development",
+    "tslint": "tslint -t verbose src/*.ts",
+    "watch": "webpack --mode development --watch",
+    "test": "npm run compile && tsc -p . && node ./out/test/runTest.js",
+    "update-tpn": "node scripts/update-third-party-notice.js"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "@types/lodash": "^4.17.25",
+    "@types/md5": "^2.3.6",
+    "@types/mocha": "^10.0.10",
+    "@types/node": "^26.4.0",
+    "@types/vscode": "1.75.0",
+    "@types/xml2js": "^0.4.14",
+    "@types/yauzl": "^3.4.0",
+    "@vscode/test-electron": "^3.1.0",
+    "glob": "^14.0.6",
+    "mocha": "^11.8.0",
+    "ts-loader": "^9.6.2",
+    "tslint": "^6.1.3",
+    "typescript": "^5.9.3",
+    "webpack": "^5.110.2",
+    "webpack-cli": "^7.2.3"
+  },
+  "dependencies": {
+    "fs-extra": "^11.4.0",
+    "htmlparser2": "^12.0.0",
+    "lodash": "^4.18.1",
+    "md5": "^2.3.0",
+    "vscode-extension-telemetry-wrapper": "^0.15.3",
+    "xml2js": "^0.6.2",
+    "yauzl": "^3.4.0"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.1.4"
+  }
+}

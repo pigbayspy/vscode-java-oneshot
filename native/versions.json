@@ -35,6 +35,26 @@
       "repository": "https://github.com/microsoft/vscode-java-pack.git",
       "commit": "a917c58e0c2d25904d84b7b91e51415fe4cadee9",
       "extensionVersion": "0.31.2"
+    },
+    "spring": {
+      "repository": "https://github.com/spring-projects/spring-tools.git",
+      "commit": "ef1b7b2174763e37255f7df0ecbbf3145c84b8df",
+      "extensionVersion": "2.6.0"
+    },
+    "spring-initializr": {
+      "repository": "https://github.com/microsoft/vscode-spring-initializr.git",
+      "commit": "5789807fef875d81ecda0535982fe84ec25e570e",
+      "extensionVersion": "0.12.1"
+    },
+    "spring-dashboard": {
+      "repository": "https://github.com/microsoft/vscode-spring-boot-dashboard.git",
+      "commit": "6d27da2798bc9358808073afceb284ae45a25279",
+      "extensionVersion": "0.16.0"
+    },
+    "spring-help": {
+      "repository": "https://github.com/spring-projects/spring-tools.git",
+      "commit": "ef1b7b2174763e37255f7df0ecbbf3145c84b8df",
+      "extensionVersion": "0.2.2"
     }
   },
   "nativeComponents": {
@@ -74,6 +94,18 @@
       "source": "vscode-gradle",
       "version": "0.5.4",
       "path": "native/gradle"
+    },
+    "springTools": {
+      "repository": "https://github.com/spring-projects/spring-tools.git",
+      "commit": "ef1b7b2174763e37255f7df0ecbbf3145c84b8df",
+      "version": "2.6.0-SNAPSHOT",
+      "path": "native/spring"
+    },
+    "springDashboard": {
+      "repository": "https://github.com/microsoft/vscode-spring-boot-dashboard.git",
+      "commit": "6d27da2798bc9358808073afceb284ae45a25279",
+      "version": "0.0.1-SNAPSHOT",
+      "path": "native/spring-dashboard"
     }
   },
   "buildJdk": {

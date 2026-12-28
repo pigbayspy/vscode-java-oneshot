@@ -1,0 +1,138 @@
+/*******************************************************************************
+ * Copyright (c) 2025, 2026 Broadcom
+ * All rights reserved. This program and the accompanying materials
+ * are made available under the terms of the Eclipse Public License v1.0
+ * which accompanies this distribution, and is available at
+ * https://www.eclipse.org/legal/epl-v10.html
+ *
+ * Contributors:
+ *     Broadcom - initial API and implementation
+ *******************************************************************************/
+package org.springframework.ide.vscode.boot.java.utils;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.eclipse.lsp4j.Diagnostic;
+import org.springframework.ide.vscode.boot.java.beans.CachedIndexElement;
+import org.springframework.ide.vscode.boot.java.reconcilers.CachedDiagnostic;
+import org.springframework.ide.vscode.commons.java.IJavaProject;
+import org.springframework.ide.vscode.commons.protocol.spring.SpringIndexElement;
+import org.springframework.ide.vscode.commons.util.UriUtil;
+
+/**
+ * Class to capture the major results of scanning one or more files
+ * for Spring symbol creation, indexing, and reconciling
+ * 
+ * @author Martin Lippert
+ */
+public class SpringIndexerJavaScanResult {
+	
+	private final List<DocumentDescriptor> markedForReconciling; // file + modification timestamp
+	private final Set<String> markedForAffectedFilesIndexing; // file
+	
+	private final List<CachedIndexElement> generatedIndexElements;
+	private final List<CachedDiagnostic> generatedDiagnostics;
+
+	private final IJavaProject project;
+	private final String[] javaFiles;
+
+	
+	public SpringIndexerJavaScanResult(IJavaProject project, String[] javaFiles) {
+		this.project = project;
+		this.javaFiles = javaFiles;
+
+		this.markedForReconciling = new ArrayList<>();
+		this.markedForAffectedFilesIndexing = new HashSet<>();
+
+		this.generatedIndexElements = new ArrayList<>();
+		this.generatedDiagnostics = new ArrayList<>();
+	}
+	
+	public SpringIndexerJavaScanResult(IJavaProject project, String[] javaFiles, SymbolHandler symbolHandler,
+			CachedIndexElement[] indexElements, CachedDiagnostic[] diagnostics) {
+		
+		this.project = project;
+		this.javaFiles = javaFiles;
+		
+		this.markedForReconciling = new ArrayList<>();
+		this.markedForAffectedFilesIndexing = new HashSet<>();
+
+		this.generatedIndexElements = Arrays.asList(indexElements);
+		this.generatedDiagnostics = Arrays.asList(diagnostics);
+	}
+
+	public List<DocumentDescriptor> getMarkedForReconcilingWithCompleteIndex() {
+		return markedForReconciling;
+	}
+	
+	public void markForReconcilingWithCompleteIndex(String file, long lastModified) {
+		this.markedForReconciling.add(DocumentDescriptor.createFromFile(file, lastModified));
+	}
+	
+	public void markForAffectedFilesIndexing(Collection<String> markedForAffectedFilesIndexing) {
+		this.markedForAffectedFilesIndexing.addAll(markedForAffectedFilesIndexing);
+	}
+	
+	public Set<String> getMarkedForAffectedFilesIndexing() {
+		return this.markedForAffectedFilesIndexing;
+	}
+	
+
+	public List<CachedIndexElement> getGeneratedIndexElements() {
+		return generatedIndexElements;
+	}
+	
+	public List<CachedDiagnostic> getGeneratedDiagnostics() {
+		return generatedDiagnostics;
+	}
+	
+	public void publishResults(SymbolHandler symbolHandler) {
+		Map<String, List<SpringIndexElement>> allIndexElements = generatedIndexElements.stream()
+				.filter(e -> e.getIndexElement() != null)
+				.collect(Collectors.groupingBy(CachedIndexElement::getDocURI,
+						Collectors.mapping(CachedIndexElement::getIndexElement, Collectors.toList())));
+		Map<String, List<Diagnostic>> diagnosticsByDoc = generatedDiagnostics.stream()
+				.filter(e -> e.getDiagnostic() != null)
+				.collect(Collectors.groupingBy(CachedDiagnostic::getDocURI,
+						Collectors.mapping(CachedDiagnostic::getDiagnostic, Collectors.toList())));
+
+		// to make sure that files without index elements or diagnostics publish an empty array of diagnostics
+		addEmptyDiagnostics(diagnosticsByDoc, javaFiles);
+		addEmptyIndexElements(allIndexElements, javaFiles);
+
+		symbolHandler.addSymbols(this.project, allIndexElements, diagnosticsByDoc);
+	}
+	
+	public void publishDiagnosticsOnly(SymbolHandler symbolHandler) {
+		Map<String, List<Diagnostic>> diagnosticsByDoc = generatedDiagnostics.stream()
+				.filter(e -> e.getDiagnostic() != null)
+				.collect(Collectors.groupingBy(CachedDiagnostic::getDocURI,
+						Collectors.mapping(CachedDiagnostic::getDiagnostic, Collectors.toList())));
+		addEmptyDiagnostics(diagnosticsByDoc, javaFiles); // to make sure that files without index elements or diagnostics publish an empty array of diagnostics
+		symbolHandler.addSymbols(this.project, null, diagnosticsByDoc);
+	}
+	
+	private void addEmptyIndexElements(Map<String, List<SpringIndexElement>> allIndexElements, String[] javaFiles) {
+		for (String javaFile : javaFiles) {
+			String docURI = UriUtil.toUri(new File(javaFile)).toASCIIString();
+			allIndexElements.putIfAbsent(docURI, Collections.emptyList());
+		}
+	}
+
+	private void addEmptyDiagnostics(Map<String, List<Diagnostic>> diagnosticsByDoc, String[] javaFiles) {
+		for (String javaFile : javaFiles) {
+			String docURI = UriUtil.toUri(new File(javaFile)).toASCIIString();
+			diagnosticsByDoc.putIfAbsent(docURI, Collections.emptyList());
+		}
+	}
+
+}

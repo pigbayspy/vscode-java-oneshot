@@ -36,7 +36,7 @@ jobs:
 
       - name: Install module dependencies
         run: |
-          for module in language debug test maven gradle project help; do
+          for module in language debug test maven gradle project help spring spring-initializr spring-dashboard; do
             echo "Installing modules/$module"
             npm ci --prefix "modules/$module" --no-audit --no-fund
           done

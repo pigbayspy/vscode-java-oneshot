@@ -10,7 +10,7 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 
 ## 目录结构
 
-- `src/extension.ts`：唯一扩展入口，按固定顺序激活模块，并统一执行反向停用。
+- `src/extension.ts`：唯一扩展入口，先激活语言模块，再并行激活其余模块，并统一按定义的反向顺序停用。
 - `src/moduleRegistry.ts`：准备模块记录、解析或拒绝激活 Promise、维护 API 与生命周期状态。
 - `modules/shared/internalApi.js`：打入各 Webpack bundle 的轻量兼容层；通过 `globalThis` 上的 `Symbol.for('java-oneshot.module-registry.v1')` 共享注册表。
 - `modules/language`：Red Hat Java 语言支持与内置 JDT LS。
@@ -41,25 +41,27 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 
 内置模块之间必须使用 `modules/shared/internalApi.js` 的 `getInternalExtension()`，不得恢复为 `vscode.extensions.getExtension()`。兼容对象保留原模块需要的 `activate()`、`exports`、`isActive`、`packageJSON`、`extensionPath` 和 `extensionUri`。
 
-`prepareModules()` 在激活任何模块前创建全部记录，因此较晚激活的模块也可以被等待。主入口在模块激活完成后解析对应 Promise；失败时拒绝 Promise，同时继续隔离其他模块的激活失败。
+`prepareModules()` 在激活任何模块前创建全部记录，因此其他模块可以等待语言模块的激活 Promise。语言模块首先激活，其余六个独立模块随后并行启动；主入口在模块激活完成后解析对应 Promise，失败时拒绝 Promise，同时继续隔离其他模块的激活失败。
 
-内部 `javaExtensions` 必须来自根清单中实际收集的 `modules/<name>/server/` 路径。各上游模块原始清单可能包含构建目录或旧版本文件名，不能直接用于运行时加载。
+内部 `javaExtensions` 必须来自根清单中实际收集的 `modules/<name>/server/` 路径。`scripts/build-native.mjs` 按磁盘上的真实 JAR 维护该列表，它是唯一来源；各上游模块原始清单可能包含构建目录或旧版本文件名，合并器不得读取或重写这些路径。
 
 Copilot、Spring Initializr、XML、References View 等可选第三方能力仍使用 VS Code 扩展 API，并保持可选；它们不是 Java OneShot 核心功能的安装前提。
 
-所有内置模块共享根扩展的工作区存储。不要再通过 `.. / redhat.java` 等兄弟目录推导语言服务存储位置。
+所有内置模块共享根扩展的工作区存储。不要再通过 `.. / redhat.java` 等兄弟目录推导语言服务存储位置。缓存清理只能删除 JDT LS 自有的 `jdt_ws`、`index` 和旧语言服务版本目录，不能删除其他模块共用的存储根目录。无工作区时格式化设置默认文件统一为 `java-formatter.xml`。
 
 ## 清单维护
 
 根 `package.json` 由 `scripts/merge-manifests.mjs` 合并，原生脚本随后根据真实收集结果重写 `contributes.javaExtensions`。
 
-修改模块贡献后按以下顺序刷新：
+修改普通模块贡献后运行以下命令；真实收集的 `javaExtensions` 会原样保留，不需要重新执行原生收集：
 
 ```bash
 node scripts/merge-manifests.mjs
-node scripts/build-native.mjs --only=
+npm run check:manifest
 npm run validate:manifest
 ```
+
+只有原生 JAR 增删或版本变化时才运行 `node scripts/build-native.mjs --only=` 刷新列表和哈希。CI 会通过 `npm run check:manifest` 拒绝未同步的根清单。
 
 不要在根清单中添加 `extensionPack` 或 `extensionDependencies`。新增命令、配置或视图时同时检查资源路径、NLS、命令冲突和激活事件。
 

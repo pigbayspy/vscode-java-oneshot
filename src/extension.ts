@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { unwrapExtensionModule } from './moduleLoader';
 import {
   clearModules,
   completeModuleActivation,
@@ -53,30 +54,44 @@ function createModuleContext(
   return moduleContext;
 }
 
+async function activateModule(
+  context: vscode.ExtensionContext,
+  definition: ModuleDefinition,
+): Promise<string | undefined> {
+  try {
+    output?.appendLine(`[${definition.name}] activating`);
+    // Each module retains its own dependency graph and Webpack CommonJS bundle.
+    const imported = await import(definition.bundle) as ExtensionModule & { default?: ExtensionModule };
+    const module = unwrapExtensionModule(imported);
+    const api = await module.activate(createModuleContext(context, definition));
+    activeModules.set(definition.name, module);
+    moduleApis.set(definition.name, api);
+    completeModuleActivation(definition.id, api);
+    output?.appendLine(`[${definition.name}] activated`);
+    return undefined;
+  } catch (error) {
+    const activationError = error instanceof Error ? error : new Error(String(error));
+    failModuleActivation(definition.id, activationError);
+    const message = activationError.stack ?? activationError.message;
+    output?.appendLine(`[${definition.name}] activation failed: ${message}`);
+    return `${definition.name}: ${message}`;
+  }
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<unknown> {
   output = vscode.window.createOutputChannel('Java OneShot');
   context.subscriptions.push(output);
   prepareModules(context, moduleDefinitions);
-  const failures: string[] = [];
 
-  for (const definition of moduleDefinitions) {
-    try {
-      output.appendLine(`[${definition.name}] activating`);
-      // Each module retains its own dependency graph and Webpack bundle.
-      const module = await import(definition.bundle) as ExtensionModule;
-      const api = await module.activate(createModuleContext(context, definition));
-      activeModules.set(definition.name, module);
-      moduleApis.set(definition.name, api);
-      completeModuleActivation(definition.id, api);
-      output.appendLine(`[${definition.name}] activated`);
-    } catch (error) {
-      const activationError = error instanceof Error ? error : new Error(String(error));
-      failModuleActivation(definition.id, activationError);
-      const message = activationError.stack ?? activationError.message;
-      failures.push(`${definition.name}: ${message}`);
-      output.appendLine(`[${definition.name}] activation failed: ${message}`);
-    }
-  }
+  // Other modules obtain language APIs through the registry's activation Promise.
+  // Once language has settled, independent modules can start without head-of-line blocking.
+  const [language, ...remainingModules] = moduleDefinitions;
+  const languageFailure = await activateModule(context, language);
+  const remainingFailures = await Promise.all(
+    remainingModules.map((definition) => activateModule(context, definition)),
+  );
+  const failures = [languageFailure, ...remainingFailures]
+    .filter((failure): failure is string => failure !== undefined);
 
   if (failures.length > 0) {
     void vscode.window.showErrorMessage(

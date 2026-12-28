@@ -54,5 +54,6 @@ jobs:
 
       - name: Validate merged manifest and frontend outputs
         run: |
+          npm run check:manifest
           npm run validate:manifest
           npm run validate:build

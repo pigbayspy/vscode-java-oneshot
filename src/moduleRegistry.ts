@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
@@ -67,7 +67,17 @@ export function prepareModules(
     const modulePlugins = collectedPlugins
       .filter((plugin) => plugin.startsWith(modulePluginPrefix))
       .map((plugin) => `./server/${path.basename(plugin)}`);
-    if (modulePlugins.length > 0 && moduleManifest.contributes) {
+    const declaredPlugins = moduleManifest.contributes?.javaExtensions;
+    if (moduleManifest.contributes && Array.isArray(declaredPlugins) && declaredPlugins.length > 0) {
+      const missingPlugins = modulePlugins.filter(
+        (plugin) => !existsSync(path.join(extensionPath, 'server', path.basename(plugin))),
+      );
+      if (modulePlugins.length === 0 || missingPlugins.length > 0) {
+        const detail = missingPlugins.length > 0 ? `: ${missingPlugins.join(', ')}` : '';
+        throw new Error(
+          `Native JDT LS plugins for ${definition.name} are missing${detail}. Run npm run build:native before activation.`,
+        );
+      }
       // Native collection normalizes upstream build paths and resolved versions.
       // Internal consumers must see those packaged paths, not stale source paths.
       moduleManifest.contributes.javaExtensions = modulePlugins;

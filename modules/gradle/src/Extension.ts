@@ -247,7 +247,10 @@ export class Extension {
     }
 
     private async activate(): Promise<void> {
-        this.registerGradleTestRunner();
+        void this.registerGradleTestRunner().catch((error) => {
+            const message = error instanceof Error ? error.stack ?? error.message : String(error);
+            logger.error(`Failed to register the Gradle test runner: ${message}`);
+        });
         const activated = !!(await this.rootProjectsStore.getProjectRoots()).length;
         if (!this.server.isStarted()) {
             await this.server.start();

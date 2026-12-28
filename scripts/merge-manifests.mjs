@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { isImplicitActivationEvent } from './activation-events.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const manifestPath = path.join(root, 'package.json');
+const currentManifestText = readFileSync(manifestPath, 'utf8');
+const currentManifest = JSON.parse(currentManifestText);
 const moduleNames = ['language', 'debug', 'test', 'maven', 'gradle', 'project', 'help'];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const stable = (value) => JSON.stringify(value);
@@ -37,9 +40,6 @@ function asset(moduleName, value) {
 
 function rewriteResources(moduleName, key, contribution) {
   const items = structuredClone(contribution);
-  if (key === 'javaExtensions') {
-    return items.map((item) => `modules/${moduleName}/server/${path.basename(item)}`);
-  }
   if (key === 'languages') {
     for (const item of items) {
       if (item.configuration) item.configuration = asset(moduleName, item.configuration);
@@ -147,11 +147,12 @@ const merged = {
     'compile:bootstrap': 'tsc -p ./',
     'compile:modules': 'node scripts/build-modules.mjs',
     'build:native': 'node scripts/build-native.mjs',
+    'check:manifest': 'node scripts/merge-manifests.mjs --check',
     'validate:native': 'node scripts/validate-manifest.mjs --require-native',
     watch: 'tsc -watch -p ./',
     lint: 'eslint src scripts',
     'lint:fix': 'eslint src scripts --fix',
-    'test:internal': 'node scripts/test-internal-api.mjs',
+    'test:internal': 'npm run compile:bootstrap && node scripts/test-internal-api.mjs',
     'validate:manifest': 'node scripts/validate-manifest.mjs',
     'validate:build': 'node scripts/validate-manifest.mjs --require-build',
     'package:vsix': 'node modules/gradle/node_modules/@vscode/vsce/vsce package --no-dependencies',
@@ -166,9 +167,20 @@ const merged = {
   },
 };
 
+const collectedJavaExtensions = currentManifest.contributes?.javaExtensions;
+if (!Array.isArray(collectedJavaExtensions)) {
+  throw new Error('Missing collected contributes.javaExtensions. Run node scripts/build-native.mjs --only= first.');
+}
+
 const propertyOwners = new Map();
 for (const { name, manifest, nls } of manifests) {
   for (const [key, rawContribution] of Object.entries(manifest.contributes ?? {})) {
+    // Native collection owns this list: upstream paths are build-time hints only.
+    if (key === 'javaExtensions') {
+      // Retain the established key position to avoid noisy whole-list diffs.
+      merged.contributes.javaExtensions ??= structuredClone(collectedJavaExtensions);
+      continue;
+    }
     const localized = localize(rawContribution, nls, name);
     const contribution = rewriteResources(name, key, localized);
     if (key === 'configuration') {
@@ -206,6 +218,8 @@ for (const { name, manifest, nls } of manifests) {
   }
 }
 
+merged.contributes.javaExtensions ??= structuredClone(collectedJavaExtensions);
+
 for (const [key, value] of Object.entries(merged.contributes)) {
   if (Array.isArray(value)) {
     merged.contributes[key] = deduplicate(value);
@@ -222,5 +236,17 @@ merged.activationEvents = merged.activationEvents.filter(
 
 delete merged.extensionPack;
 delete merged.extensionDependencies;
-writeFileSync(path.join(root, 'package.json'), `${JSON.stringify(merged, null, 2)}\n`);
-console.log(`Merged ${moduleNames.length} manifests, ${propertyOwners.size} configuration properties and ${merged.contributes.javaExtensions.length} JDT LS extensions.`);
+
+const newline = currentManifestText.includes('\r\n') ? '\r\n' : '\n';
+const output = `${JSON.stringify(merged, null, 2).replaceAll('\n', newline)}${newline}`;
+if (process.argv.includes('--check')) {
+  if (currentManifestText !== output) {
+    console.error('package.json is out of sync with module manifests. Run node scripts/merge-manifests.mjs.');
+    process.exitCode = 1;
+  } else {
+    console.log('Merged manifest is up to date.');
+  }
+} else {
+  if (currentManifestText !== output) writeFileSync(manifestPath, output);
+  console.log(`Merged ${moduleNames.length} manifests, ${propertyOwners.size} configuration properties and ${merged.contributes.javaExtensions.length} JDT LS extensions.`);
+}

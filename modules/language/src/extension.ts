@@ -44,7 +44,7 @@ import { snippetCompletionProvider } from './snippetCompletionProvider';
 import { applyWorkspaceEdit, StandardLanguageClient } from './standardLanguageClient';
 import { SyntaxLanguageClient } from './syntaxLanguageClient';
 import { Telemetry } from './telemetry';
-import { cleanJavaLSConfiguration, convertToGlob, deleteClientLog, deleteDirectory, ensureExists, getBuildFilePatterns, getExclusionGlob, getInclusionPatternsFromNegatedExclusion, getJavaConfig, getJavaConfiguration, getVersion, hasBuildToolConflicts, resolveActualCause } from './utils';
+import { cleanJavaLSConfiguration, convertToGlob, deleteClientLog, deleteDirectory, ensureExists, getBuildFilePatterns, getExclusionGlob, getInclusionPatternsFromNegatedExclusion, getJavaConfig, getJavaConfiguration, getVersion, hasBuildToolConflicts, isJavaLanguageServerVersionDirectory, resolveActualCause } from './utils';
 import { JavaRuntimes } from './javaRuntimes';
 
 const syntaxClient: SyntaxLanguageClient = new SyntaxLanguageClient();
@@ -183,7 +183,7 @@ export async function activate(context: ExtensionContext): Promise<ExtensionAPI>
 	cleanJavaWorkspaceStorage();
 
 	if (!startedFromSources()) { // Dev mode: version may not match package.json, deleting the in-use folder
-		cleanOldGlobalStorage(context);
+		await cleanOldGlobalStorage(context);
 	}
 
 	// https://github.com/redhat-developer/vscode-java/issues/3484
@@ -1100,7 +1100,7 @@ async function openFormatter(storagePath) {
 		}
 	}
 	const global = workspace.workspaceFolders === undefined;
-	const fileName = formatterUrl || 'eclipse-formatter.xml';
+	const fileName = formatterUrl || 'java-formatter.xml';
 	let file;
 	let relativePath;
 	if (!global) {
@@ -1309,10 +1309,10 @@ async function cleanJavaWorkspaceStorage() {
 
 	const limit: number = configCacheLimit * 86400000; // days to ms
 	const currTime = new Date().valueOf(); // ms since Epoch
-	// storage path is Code/User/workspaceStorage/${id}/redhat.java/
+	// storage path is Code/User/workspaceStorage/${id}/local.java-oneshot/
 	const wsRoot = path.dirname(path.dirname(storagePath));
 
-	// find all folders of the form "redhat.java/jdt_ws/" and delete "redhat.java/"
+	// Delete only JDT LS's cache directory; the parent contains every integrated module's state.
 	if (fs.existsSync(wsRoot)) {
 		try {
 			const matches = await glob(`${wsRoot}/**/jdt_ws`);
@@ -1320,8 +1320,8 @@ async function cleanJavaWorkspaceStorage() {
 				const entry = path.dirname(javaWSCache);
 				const entryModTime = fs.statSync(entry).mtimeMs;
 				if ((currTime - entryModTime) > limit) {
-					logger.info(`Removing workspace storage folder : ${entry}`);
-					deleteDirectory(entry);
+					logger.info(`Removing JDT LS workspace cache folder : ${javaWSCache}`);
+					deleteDirectory(javaWSCache);
 				}
 			}
 		} catch (err) {
@@ -1332,22 +1332,21 @@ async function cleanJavaWorkspaceStorage() {
 
 async function cleanOldGlobalStorage(context: ExtensionContext) {
 	const currentVersion = getVersion(context);
-	const globalStoragePath = context.globalStorageUri?.fsPath; // .../Code/User/globalStorage/redhat.java
+	const globalStoragePath = context.globalStorageUri?.fsPath;
 
 	ensureExists(globalStoragePath);
 
-	// delete folders in .../User/globalStorage/redhat.java that are not named the current version
-	fs.promises.readdir(globalStoragePath).then(async (files) => {
-		await Promise.all(files.map(async (file) => {
-			const currentPath = path.join(globalStoragePath, file);
-			const stat = await fs.promises.stat(currentPath);
+	// Only remove old JDT LS version directories; other modules share the storage root.
+	const files = await fs.promises.readdir(globalStoragePath);
+	await Promise.all(files.map(async (file) => {
+		const currentPath = path.join(globalStoragePath, file);
+		const stat = await fs.promises.stat(currentPath);
 
-			if (stat.isDirectory() && file !== currentVersion) {
-				logger.info(`Removing old folder in globalStorage : ${file}`);
-				deleteDirectory(currentPath);
-			}
-		}));
-	});
+		if (stat.isDirectory() && file !== currentVersion && isJavaLanguageServerVersionDirectory(file)) {
+			logger.info(`Removing old JDT LS folder in globalStorage : ${file}`);
+			deleteDirectory(currentPath);
+		}
+	}));
 }
 
 export function registerCodeCompletionTelemetryListener() {

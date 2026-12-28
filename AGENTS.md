@@ -45,6 +45,8 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 
 内部 `javaExtensions` 必须来自根清单中实际收集的 `modules/<name>/server/` 路径。`scripts/build-native.mjs` 按磁盘上的真实 JAR 维护该列表，它是唯一来源；各上游模块原始清单可能包含构建目录或旧版本文件名，合并器不得读取或重写这些路径。
 
+所有内置模块的遥测均已禁用。`modules/shared/telemetryNoop.js` 是 `vscode-extension-telemetry-wrapper` 的无操作替代，debug/test/maven/gradle/project/help 的 Webpack 配置通过 `resolve.alias` 指向它；language 的 `telemetry.ts` 不启动 Red Hat 遥测。模块清单中不得出现 `aiKey`、`segmentWriteKey` 等遥测标识，`npm run test:internal` 会校验。
+
 Copilot、Spring Initializr、XML、References View 等可选第三方能力仍使用 VS Code 扩展 API，并保持可选；它们不是 Java OneShot 核心功能的安装前提。
 
 所有内置模块共享根扩展的工作区存储。不要再通过 `.. / redhat.java` 等兄弟目录推导语言服务存储位置。缓存清理只能删除 JDT LS 自有的 `jdt_ws`、`index` 和旧语言服务版本目录，不能删除其他模块共用的存储根目录。无工作区时格式化设置默认文件统一为 `java-formatter.xml`。

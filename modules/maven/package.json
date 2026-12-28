@@ -6,7 +6,6 @@
   "icon": "resources/logo.png",
   "publisher": "vscjava",
   "preview": false,
-  "aiKey": "7c4292ac-8ca8-4e02-9f1c-0b73e1eeeca4",
   "engines": {
     "vscode": "^1.75.0"
   },

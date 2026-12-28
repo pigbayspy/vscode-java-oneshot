@@ -169,6 +169,38 @@ const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'
 assert.equal(manifest.extensionDependencies, undefined, 'The merged extension must not declare extensionDependencies');
 assert.equal(manifest.extensionPack, undefined, 'The merged extension must not declare extensionPack');
 
+const telemetryModules = ['debug', 'test', 'maven', 'gradle', 'project', 'help'];
+for (const moduleName of ['language', ...telemetryModules]) {
+  const moduleManifest = JSON.parse(readFileSync(path.join(root, 'modules', moduleName, 'package.json'), 'utf8'));
+  for (const key of ['aiKey', 'segmentWriteKey', 'segmentWriteKeyDebug']) {
+    assert.equal(moduleManifest[key], undefined, `modules/${moduleName}/package.json must not declare ${key}`);
+  }
+}
+for (const moduleName of telemetryModules) {
+  const webpackConfig = readFileSync(path.join(root, 'modules', moduleName, 'webpack.config.js'), 'utf8');
+  assert.ok(
+    webpackConfig.includes("'../shared/telemetryNoop.js'") || webpackConfig.includes('"../shared/telemetryNoop.js"'),
+    `modules/${moduleName}/webpack.config.js must alias vscode-extension-telemetry-wrapper to ../shared/telemetryNoop.js`,
+  );
+}
+const telemetryNoop = require(path.join(root, 'modules', 'shared', 'telemetryNoop.js'));
+for (const name of [
+  'initialize', 'initializeFromJsonFile', 'dispose', 'setUserError', 'setErrorCode',
+  'instrumentOperation', 'instrumentSimpleOperation', 'instrumentOperationAsVsCodeCommand',
+  'instrumentOperationStep', 'sendInfo', 'sendError', 'sendOperationStart', 'sendOperationEnd',
+  'sendOperationError', 'addContextProperty', 'addReplacementRule', 'createUuid',
+]) {
+  assert.equal(typeof telemetryNoop[name], 'function', `Telemetry no-op shim must export ${name}()`);
+}
+const telemetryResult = await telemetryNoop.instrumentOperation('probe', (operationId, value) => `${operationId}:${value}`)('x');
+assert.match(telemetryResult, /^[0-9a-f-]{36}:x$/, 'instrumentOperation must pass a fresh operation id to the callback');
+assert.equal(
+  await telemetryNoop.instrumentSimpleOperation('probe', () => { throw new Error('boom'); })(),
+  undefined,
+  'instrumentSimpleOperation must keep the upstream error-swallowing behavior',
+);
+telemetryNoop.sendInfo('probe', { value: 'x' });
+
 const { unwrapExtensionModule } = require(path.join(root, 'dist', 'moduleLoader.js'));
 const cache = path.join(root, '.cache');
 mkdirSync(cache, { recursive: true });
@@ -238,4 +270,4 @@ try {
   delete globalThis[registryKey];
 }
 
-console.log('Internal API tests passed: activation, lookup scans, manifest independence, CommonJS imports, and native JAR validation.');
+console.log('Internal API tests passed: activation, lookup scans, manifest independence, CommonJS imports, telemetry shim, and native JAR validation.');

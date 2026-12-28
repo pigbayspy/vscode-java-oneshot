@@ -18,7 +18,7 @@ import * as path from "path";
 import * as fse from "fs-extra";
 import { GradleTestRunner } from "./GradleTestRunner";
 import { TaskServerClient } from "../client";
-import { isJavaLanguageSupportExtensionActivated } from "../util/compat";
+import { getService } from "../../../shared/services";
 import { logger } from "../logger";
 
 const APPEND_BUILD_LOG_CMD = "_java.gradle.buildServer.appendBuildLog";
@@ -146,7 +146,7 @@ export class BuildServerController implements Disposable {
         delayMs = REFRESH_GENERATED_SOURCES_DEBOUNCE_MS
     ): void {
         const bspEnabled = workspace.getConfiguration("java").get<string>("gradle.buildServer.enabled", "on");
-        if (bspEnabled.toLowerCase() !== "on" || !isJavaLanguageSupportExtensionActivated()) {
+        if (bspEnabled.toLowerCase() !== "on" || !getService('language').active) {
             return;
         }
         const key = projectFolder ?? "";

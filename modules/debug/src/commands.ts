@@ -51,13 +51,12 @@ export function executeJavaLanguageServerCommand(...rest: any[]) {
 }
 
 export async function executeJavaExtensionCommand(commandName: string, ...rest: any[]) {
-    // TODO: need to handle error and trace telemetry
-    const javaExtension = utility.getJavaExtension();
-    if (!javaExtension) {
-        throw new utility.JavaExtensionNotEnabledError(`Cannot execute command ${commandName}, VS Code Java Extension is not enabled.`);
-    }
-    if (!javaExtension.isActive) {
-        await javaExtension.activate();
+    try {
+        await utility.getJavaLanguageService().ready;
+    } catch {
+        throw new utility.JavaLanguageServiceUnavailableError(
+            `Cannot execute command ${commandName}: the Java OneShot language service is unavailable.`,
+        );
     }
     return vscode.commands.executeCommand(commandName, ...rest);
 }

@@ -1,7 +1,7 @@
 'use strict';
 
 import { commands } from 'vscode';
-import { getInternalExtension } from '../../../shared/internalApi';
+import { getService } from '../../../shared/services';
 import { RequestType } from 'vscode-languageclient';
 import { LanguageClient } from 'vscode-languageclient/node';
 
@@ -10,8 +10,7 @@ const CMD_STS_ENABLE_CLASSPATH_LISTENER = 'sts.vscode-spring-boot.enableClasspat
 
 export function registerClasspathService(client : LanguageClient) : void {
 
-    const javaExt = getInternalExtension('redhat.java');
-    const javaApi = javaExt?.exports;
+    const javaApi = getService('language').api;
 
     const addRequest = new RequestType<ClasspathListenerParams, ClasspathListenerResponse, void>("sts/addClasspathListener");
     client.onRequest(addRequest, async (params: ClasspathListenerParams) => {
@@ -26,10 +25,8 @@ export function registerClasspathService(client : LanguageClient) : void {
         return <ClasspathListenerResponse> await commands.executeCommand("java.execute.workspaceCommand", "sts.java.removeClasspathListener", params.callbackCommandId);
     });
 
-    if (javaApi) {
-        commands.executeCommand(CMD_STS_ENABLE_CLASSPATH_LISTENER, javaApi.serverMode === JDT_SERVER_STANDARD_MODE);
-        javaApi.onDidServerModeChange(_e => commands.executeCommand(CMD_STS_ENABLE_CLASSPATH_LISTENER, javaApi.serverMode === JDT_SERVER_STANDARD_MODE));
-    }
+    commands.executeCommand(CMD_STS_ENABLE_CLASSPATH_LISTENER, javaApi.serverMode === JDT_SERVER_STANDARD_MODE);
+    javaApi.onDidServerModeChange(_e => commands.executeCommand(CMD_STS_ENABLE_CLASSPATH_LISTENER, javaApi.serverMode === JDT_SERVER_STANDARD_MODE));
 
 }
 

@@ -7,7 +7,7 @@ import { CancellationToken, commands, DocumentLink, DocumentLinkProvider, Docume
 import { instrumentOperationAsVsCodeCommand, sendInfo } from "vscode-extension-telemetry-wrapper";
 import { resolveSourceUri } from "./languageServerPlugin";
 import { parseJavaStackFrame } from "./stackFrameParser";
-import { onDidActivateJavaExtension, ServerMode } from "./utility";
+import { onDidActivateJavaLanguageService, ServerMode } from "./utility";
 
 const ANALYZE_STACK_TRACE_COMMAND = "java.debug.analyzeStackTrace";
 const NAVIGATE_TO_STACK_FRAME_COMMAND = "_java.debug.navigateToStackFrame";
@@ -181,7 +181,7 @@ function registerLinkProviderWhenReady(context: ExtensionContext): void {
         languages.registerDocumentLinkProvider(STACK_TRACE_DOCUMENT_SELECTOR, new JavaStackTraceLinkProvider()),
     );
 
-    context.subscriptions.push(onDidActivateJavaExtension((api: {
+    context.subscriptions.push(onDidActivateJavaLanguageService((api: {
         serverMode: string;
         onDidServerModeChange: Event<string>;
     } | undefined) => {

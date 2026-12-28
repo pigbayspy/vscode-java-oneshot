@@ -11,7 +11,7 @@ import { loadSymbols, removeSymbols } from "./controllers/SymbolsController";
 import { ExtensionAPI } from "./types/javaExtensionApi";
 import { ClassPathData, MainClassData } from "./types/jdtls";
 import { sleep } from "./utils";
-import { getInternalExtension } from "../../shared/internalApi";
+import { getService } from "../../shared/services";
 
 const SPRING_BOOT_JAR_PREFIXES = ['spring-boot', 'spring-beans'];
 function isBootAppClasspath(cp: ClassPathData): boolean {
@@ -85,7 +85,7 @@ export class LocalAppManager {
     }
 
     /**
-     * Registers for classpath change events (from redhat.java and vmware.vscode-spring-boot extension).
+     * Registers for classpath change events from the Java and Spring language services.
      * These events are used to keep the list of boot apps in sync with the workspace projects.
      */
     private async _startAppListSynchronisation(): Promise<void> {
@@ -123,8 +123,8 @@ export class LocalAppManager {
             while (available_tries > 0) {
                 available_tries--;
                 try {
-                    const javaExtApi: ExtensionAPI = await getInternalExtension("redhat.java")?.activate();
-                    await javaExtApi?.serverReady?.(); // add '?' for compatibility with old versions.
+                    const javaExtApi: ExtensionAPI = await getService('language').ready;
+                    await javaExtApi.serverReady();
                     await vscode.commands.executeCommand('java.execute.workspaceCommand', 'sts.java.addClasspathListener', callbackId);
                     return;
                 } catch (error) {

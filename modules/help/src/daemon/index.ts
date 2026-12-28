@@ -9,7 +9,7 @@ import { getExpService } from "../exp";
 import { TreatmentVariables } from "../exp/TreatmentVariables";
 import { workspace } from "vscode";
 import * as hdr from "hdr-histogram-js";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService, ServiceHandle } from "../../../shared/services";
 
 const delay = promisify(setTimeout);
 
@@ -20,13 +20,16 @@ export async function initDaemon(context: vscode.ExtensionContext) {
 
    const activated = await checkJavaExtActivated(context);
    if (activated) {
-      daemon.logWatcher.sendStartupMetadata("redhat.java activated");
+      daemon.logWatcher.sendStartupMetadata("Java OneShot language service activated");
    }
 }
 
 async function checkJavaExtActivated(context: vscode.ExtensionContext): Promise<boolean> {
-   const javaExt = getInternalExtension("redhat.java");
-   if (!javaExt) {
+   const javaExt = getService('language');
+   try {
+      await javaExt.ready;
+   } catch {
+      daemon.logWatcher.sendStartupMetadata("Java OneShot language service unavailable");
       return false;
    }
 
@@ -34,30 +37,13 @@ async function checkJavaExtActivated(context: vscode.ExtensionContext): Promise<
       checkIfJavaServerCrashed(30 * 1000 /*ms*/);
    });
 
-   // wait javaExt to activate
-   const timeout = 30 * 60 * 1000; // wait 30 min at most
-   let count = 0;
-   while(!javaExt.isActive && count < timeout) {
-      await delay(1000);
-      count += 1000;
-      if (count % 10000 === 0) {
-         checkIfJavaServerCrashed();
-      }
-   }
-
-   if (!javaExt.isActive) {
-      sendError(new Error("redhat.java extension not activated within 30 min"));
-      daemon.logWatcher.sendStartupMetadata("redhat.java activation timeout");
-      return false;
-   }
-
    traceSessionStatus(javaExt);
    traceJavaSettingUsage(context, javaExt);
    traceJavaExtension(javaExt);
    traceLSPPerformance(javaExt);
 
    // on ServiceReady
-   javaExt.exports.onDidServerModeChange(async (mode: string) => {
+   javaExt.api.onDidServerModeChange(async (mode: string) => {
       if (mode === "Hybrid") { // begin to start standard language server
          checkIfJavaServerCrashed(30 * 1000 /*ms*/);
       }
@@ -87,8 +73,8 @@ const CANCELLATION_CODE: number = -32800; // report such error if the request is
 const CONTENT_MODIFIED_CODE: number = -32801; // report such error if semantic token request is outdated while content modified.
 const INTERNAL_ERROR_CODE: number = -32603; // Internal Error.
 let lspUsageStats: HybridLSPStats;
-async function traceLSPPerformance(javaExt: vscode.Extension<any>) {
-   const javaExtVersion = javaExt.packageJSON?.version;
+async function traceLSPPerformance(javaExt: ServiceHandle<any>) {
+   const javaExtVersion = javaExt.manifest?.version;
    const isPreReleaseVersion = /^\d+\.\d+\.\d{10}/.test(javaExtVersion);
    const redHatTelemetryEnabled = workspace.getConfiguration('redhat.telemetry').get('enabled', false);
    const isTreatment = !isPreReleaseVersion &&
@@ -98,8 +84,8 @@ async function traceLSPPerformance(javaExt: vscode.Extension<any>) {
       return;
    }
 
-   // Enable it since redhat.java@1.23.0
-   if (javaExt.exports?.onWillRequestStart) {
+   // The built-in language service exposes these request tracing events.
+   if (javaExt.api?.onWillRequestStart) {
       lspUsageStats = new HybridLSPStats(javaExtVersion, sampling);
       try {
          // Load HdrHistogramJS WASM module
@@ -117,11 +103,11 @@ async function traceLSPPerformance(javaExt: vscode.Extension<any>) {
       }
    }
    // Trace the request start
-   javaExt.exports?.onWillRequestStart?.((traceEvent: any) => {
+   javaExt.api?.onWillRequestStart?.((traceEvent: any) => {
       lspUsageStats?.recordRequestStart(traceEvent.type, traceEvent.fromSyntaxServer);
    });
    // Trace the interested LSP requests performance
-   javaExt.exports?.onDidRequestEnd?.((traceEvent: any) => {
+   javaExt.api?.onDidRequestEnd?.((traceEvent: any) => {
       const duration = Math.trunc(traceEvent.duration);
       const fromSyntaxServer = (traceEvent.fromSyntaxServer === undefined) ?
             "" : String(traceEvent.fromSyntaxServer);
@@ -213,14 +199,14 @@ function redactDataProperties(data: any): string {
    return "";
 }
 
-async function traceJavaExtension(javaExt: vscode.Extension<any>) {
-   const javaExtVersion = javaExt.packageJSON?.version;
+async function traceJavaExtension(javaExt: ServiceHandle<any>) {
+   const javaExtVersion = javaExt.manifest?.version;
    const isPreReleaseVersion = /^\d+\.\d+\.\d{10}/.test(javaExtVersion);
    const remappedKeys: any = {
       "message": "server_message",
       "exception": "server_exception"
    };
-   javaExt.exports?.trackEvent?.((event: any) => {
+   javaExt.api?.trackEvent?.((event: any) => {
       const metrics: any = {
          name: "javaext-trace",
          kind: event.name,
@@ -249,11 +235,11 @@ async function traceJavaExtension(javaExt: vscode.Extension<any>) {
    });
 }
 
-function traceJavaSettingUsage(context: vscode.ExtensionContext, javaExt: vscode.Extension<any>) {
-   const javaExtVersion = javaExt.packageJSON?.version;
+function traceJavaSettingUsage(context: vscode.ExtensionContext, javaExt: ServiceHandle<any>) {
+   const javaExtVersion = javaExt.manifest?.version;
    const isPreReleaseVersion = /^\d+\.\d+\.\d{10}/.test(javaExtVersion);
    const javaConfigNames: Set<string> = new Set();
-   const configDefinition = javaExt.packageJSON?.contributes?.configuration;
+   const configDefinition = javaExt.manifest?.contributes?.configuration;
    if (Array.isArray(configDefinition)) {
       for (const category of configDefinition) {
          for (const key of Object.keys(category.properties || {})) {
@@ -282,9 +268,9 @@ function traceJavaSettingUsage(context: vscode.ExtensionContext, javaExt: vscode
   }));
 }
 
-function traceSessionStatus(javaExt: vscode.Extension<any>) {
+function traceSessionStatus(javaExt: ServiceHandle<any>) {
    let initHandled: boolean = false;
-   javaExt.exports?.onDidRequestEnd?.((traceEvent: any) => {
+   javaExt.api?.onDidRequestEnd?.((traceEvent: any) => {
       if (initHandled) {
          return;
       }

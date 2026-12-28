@@ -3,36 +3,21 @@
 
 import * as vscode from "vscode";
 import { JavaExtensionNotActivatedError } from "../utils/errorUtils";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
-const JAVA_EXTENSION_ID = "redhat.java";
 const JAVA_EXECUTE_WORKSPACE_COMMAND = "java.execute.workspaceCommand";
 
 // tslint:disable-next-line:export-name
-export function executeJavaLanguageServerCommand<R>(...rest: unknown[]): Promise<R> {
-    if (!isJavaExtEnabled()) {
+export async function executeJavaLanguageServerCommand<R>(...rest: unknown[]): Promise<R> {
+    try {
+        await getService('language').ready;
+    } catch {
         throw new JavaExtensionNotActivatedError(
-            `Cannot execute command ${JAVA_EXECUTE_WORKSPACE_COMMAND}, VS Code Java Extension is not enabled.`);
+            `Cannot execute command ${JAVA_EXECUTE_WORKSPACE_COMMAND}: the Java OneShot language service is unavailable.`);
     }
     return vscode.commands.executeCommand<R>(JAVA_EXECUTE_WORKSPACE_COMMAND, ...rest) as Promise<R>;
 }
 
-export function isJavaExtEnabled(): boolean {
-    const javaExt: vscode.Extension<unknown> | undefined = getJavaExtension();
-    return !!javaExt;
-}
-
-export function isJavaExtActivated(): boolean {
-    const javaExt: vscode.Extension<unknown> | undefined = getJavaExtension();
-    return !!javaExt && javaExt.isActive;
-}
-
-export function getJavaExtension(): vscode.Extension<unknown> | undefined {
-    return getInternalExtension(JAVA_EXTENSION_ID);
-}
-
 export function isJavaLanguageServerStandard(): boolean {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const javaExt: vscode.Extension<any> | undefined = getJavaExtension();
-    return javaExt?.exports?.serverMode === "Standard";
+    return getService('language').api?.serverMode === "Standard";
 }

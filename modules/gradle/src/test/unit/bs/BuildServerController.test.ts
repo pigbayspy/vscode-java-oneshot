@@ -2,7 +2,7 @@ import * as assert from "assert";
 import * as sinon from "sinon";
 import * as vscode from "vscode";
 import { BuildServerController } from "../../../bs/BuildServerController";
-import * as compat from "../../../util/compat";
+import * as services from "../../../../../shared/services";
 import { getSuiteName } from "../../testUtil";
 
 describe(getSuiteName("BuildServerController generated sources refresh"), () => {
@@ -28,7 +28,7 @@ describe(getSuiteName("BuildServerController generated sources refresh"), () => 
             get: (key: string, defaultValue?: unknown) =>
                 key === "gradle.buildServer.enabled" ? bspEnabled : defaultValue,
         } as unknown as vscode.WorkspaceConfiguration);
-        sinon.stub(compat, "isJavaLanguageSupportExtensionActivated").returns(javaActivated);
+        sinon.stub(services, "getService").returns({ active: javaActivated } as any);
         const executeCommandStub = sinon.stub(vscode.commands, "executeCommand").resolves();
         controller = new BuildServerController({} as vscode.ExtensionContext);
         return executeCommandStub;
@@ -58,7 +58,7 @@ describe(getSuiteName("BuildServerController generated sources refresh"), () => 
         assert.strictEqual(executeCommand.callCount, 0);
     });
 
-    it("skips refresh when redhat.java is not activated", async () => {
+    it("skips refresh when the language service is not active", async () => {
         const executeCommand = createController("on", false);
 
         controller!.scheduleRefreshGeneratedSources("/workspace/app", 10);

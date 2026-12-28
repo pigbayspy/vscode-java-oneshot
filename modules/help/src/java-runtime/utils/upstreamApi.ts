@@ -1,11 +1,10 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT license.
 
-import { compareVersions } from "compare-versions";
 import * as path from "path";
 import * as vscode from "vscode";
 import { ToolingRuntimeInfo } from "../types";
-import { getInternalExtension } from "../../../../shared/internalApi";
+import { getService } from "../../../../shared/services";
 
 const expandHomeDir = require("expand-home-dir");
 
@@ -17,39 +16,16 @@ export interface RequirementsData {
 }
 
 export function getRequiredJdkVersion(): number {
-    const javaExt = getInternalExtension("redhat.java");
-    // Installation guidance uses the current release's minimum when the extension is absent.
-    if (!javaExt || compareVersions(javaExt.packageJSON.version, "1.57.0") >= 0) {
-        return 25;
-    }
-    const version = javaExt.packageJSON.version;
-    if (compareVersions(version, "1.36.0") >= 0 &&
-        vscode.workspace.getConfiguration().get<string>("java.jdt.ls.javac.enabled") === "on") {
-        if (compareVersions(version, "1.46.0") >= 0) {
-            return 25;
-        }
-        if (compareVersions(version, "1.41.0") >= 0) {
-            return 24;
-        }
-        return 23;
-    }
-    if (compareVersions(version, "1.39.0") >= 0) {
-        return 21;
-    }
-    return 17;
+    return 25;
 }
 
 export function getToolingRuntimeInfo(): ToolingRuntimeInfo {
     const requiredJdkVersion = getRequiredJdkVersion();
     const info: ToolingRuntimeInfo = { requiredJdkVersion };
-    const javaExt = getInternalExtension<{ javaRequirement?: RequirementsData; status?: string }>("redhat.java");
-    if (!javaExt) {
-        info.javaHomeWarning = vscode.l10n.t("Language Support for Java (redhat.java) is unavailable. Check that it is installed and enabled.");
-        return info;
-    }
-    const api = javaExt.isActive ? javaExt.exports : undefined;
+    const languageService = getService<{ javaRequirement?: RequirementsData; status?: string }>('language');
+    const api = languageService.active ? languageService.api : undefined;
     if (api?.status === "Error") {
-        info.javaHomeError = vscode.l10n.t("redhat.java reports an error. Open the Java logs for details.");
+        info.javaHomeError = vscode.l10n.t("The Java OneShot language service reports an error. Open the Java logs for details.");
     }
     const requirements = api?.javaRequirement;
     if (!requirements) {
@@ -58,17 +34,17 @@ export function getToolingRuntimeInfo(): ToolingRuntimeInfo {
     info.javaDotHome = requirements.tooling_jre;
     info.toolingJreVersion = requirements.tooling_jre_version;
     if (requirements.tooling_jre && requirements.tooling_jre_version < requiredJdkVersion) {
-        info.javaHomeWarning = vscode.l10n.t("The runtime reported by redhat.java uses Java {0}, below the required Java {1}. Open the Java logs for details.", requirements.tooling_jre_version, requiredJdkVersion);
+        info.javaHomeWarning = vscode.l10n.t("The runtime reported by the Java OneShot language service uses Java {0}, below the required Java {1}. Open the Java logs for details.", requirements.tooling_jre_version, requiredJdkVersion);
     }
 
     const configuredHome = vscode.workspace.getConfiguration().get<string>("java.jdt.ls.java.home");
     if (configuredHome && requirements.tooling_jre && !sameHome(expandHomeDir(configuredHome), requirements.tooling_jre)) {
-        // Use the version reported by redhat.java, not another local runtime probe.
+        // Use the version reported by the language service, not another local runtime probe.
         const configuredVersion = sameHome(expandHomeDir(configuredHome), requirements.java_home)
             ? requirements.java_version : undefined;
         const configurationWarning = configuredVersion && configuredVersion < requiredJdkVersion
-            ? vscode.l10n.t("The configured 'java.jdt.ls.java.home' uses Java {0}, below the required Java {1}. redhat.java reports a different language-server runtime.", configuredVersion, requiredJdkVersion)
-            : vscode.l10n.t("The configured 'java.jdt.ls.java.home' differs from the runtime reported by redhat.java. Open the Java logs for details.");
+            ? vscode.l10n.t("The configured 'java.jdt.ls.java.home' uses Java {0}, below the required Java {1}. The Java OneShot language service reports a different runtime.", configuredVersion, requiredJdkVersion)
+            : vscode.l10n.t("The configured 'java.jdt.ls.java.home' differs from the runtime reported by the Java OneShot language service. Open the Java logs for details.");
         info.javaHomeWarning = [info.javaHomeWarning, configurationWarning].filter(Boolean).join(" ");
     }
     return info;

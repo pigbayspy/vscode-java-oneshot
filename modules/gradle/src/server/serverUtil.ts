@@ -1,4 +1,4 @@
-import { checkEnvJavaExecutable, findValidJavaHome, getRedHatJavaEmbeddedJRE } from "../util/config";
+import { checkEnvJavaExecutable, findValidJavaHome, getEmbeddedJavaRuntime } from "../util/config";
 import { GRADLE_SERVER_BASE_JVM_OPTS } from "../constant";
 
 export function getGradleServerCommand(): string {
@@ -25,7 +25,7 @@ export function appendGradleServerOpts(existingOpts: string | undefined, require
 }
 
 export async function getGradleServerEnv(): Promise<ProcessEnv | undefined> {
-    const javaHome = getRedHatJavaEmbeddedJRE() || (await findValidJavaHome());
+    const javaHome = getEmbeddedJavaRuntime() || (await findValidJavaHome());
     const env = { ...process.env };
     if (javaHome) {
         Object.assign(env, {

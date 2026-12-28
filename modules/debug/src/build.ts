@@ -66,8 +66,8 @@ async function handleBuildFailure(operationId: string, err: any, progressReporte
     const configuration = vscode.workspace.getConfiguration(JAVA_DEBUG_CONFIGURATION);
     const onBuildFailureProceed = configuration.get<boolean>(ON_BUILD_FAILURE_PROCEED);
 
-    if (err instanceof utility.JavaExtensionNotEnabledError) {
-        utility.guideToInstallJavaExtension();
+    if (err instanceof utility.JavaLanguageServiceUnavailableError) {
+        utility.showJavaLanguageServiceError();
         return false;
     }
 

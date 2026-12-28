@@ -32,7 +32,7 @@ import { GradleTaskProvider } from "../../tasks";
 import * as taskUtil from "../../tasks/taskUtil";
 import { GradleRunnerTerminal } from "../../terminal";
 import * as util from "../../util";
-import * as compat from "../../util/compat";
+import * as services from "../../../../shared/services";
 import * as input from "../../util/input";
 import { decodeProto, encodeProto } from "../../transport/jsonrpc";
 import { GradleRequestParams, GradleResponse } from "../../transport/jsonrpc/types";
@@ -699,19 +699,10 @@ describe(getSuiteName("TaskServerClient cancellation delivery"), () => {
     for (const phase of ["before connection", "during startup", "by the server"]) {
         it(`stops debug readiness without a debugger error when cancelled ${phase}`, async () => {
             removeCancellingTask.restore();
-            const extension: vscode.Extension<unknown> = {
-                id: "probe.java",
-                extensionUri: workspaceFolder.uri,
-                extensionPath: workspaceFolder.uri.fsPath,
-                isActive: true,
-                packageJSON: {},
-                exports: undefined,
-                activate: async () => undefined,
-                extensionKind: vscode.ExtensionKind.Workspace,
-            };
-            sinon.stub(compat, "getJavaLanguageSupportExtension").returns(extension);
-            sinon.stub(compat, "getJavaDebuggerExtension").returns(extension);
-            sinon.stub(compat, "isJavaLanguageSupportExtensionActivated").returns(true);
+            sinon.stub(services, "getService").returns({
+                ready: Promise.resolve(),
+                active: true,
+            } as any);
             const errors = sinon.stub(vscode.window, "showErrorMessage").resolves();
             const debug = sinon.stub(vscode.debug, "startDebugging").resolves(true);
             const socket = new net.Socket();

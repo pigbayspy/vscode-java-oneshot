@@ -7,13 +7,31 @@ import { Commands } from './commands';
 import { extensions } from 'vscode';
 import { getServerHome } from './javaServerStarter';
 import { logger } from './log';
-import { getInternalExtension, getInternalExtensions, isInternalExtension } from '../../shared/internalApi';
+export interface JavaContributionSource {
+	readonly id: string;
+	readonly extensionPath: string;
+	readonly packageJSON: any;
+}
 
-export function getJavaExtensions(): readonly vscode.Extension<any>[] {
-	return [
-		...getInternalExtensions(),
-		...extensions.all.filter(extension => !isInternalExtension(extension.id)),
-	];
+const ONESHOT_EXTENSION_ID = 'local.java-oneshot';
+// Ignore separately installed upstream copies. Java OneShot reads all of its
+// built-in contributions from the merged root manifest instead.
+const UPSTREAM_EXTENSION_IDS = new Set([
+	'redhat.java',
+	'vscjava.vscode-java-debug',
+	'vscjava.vscode-java-test',
+	'vscjava.vscode-java-dependency',
+	'vscjava.vscode-maven',
+	'vscjava.vscode-gradle',
+	'vscjava.vscode-java-pack',
+	'vmware.vscode-spring-boot',
+	'vscjava.vscode-spring-initializr',
+	'vscjava.vscode-spring-boot-dashboard',
+]);
+
+export function getJavaExtensions(): readonly JavaContributionSource[] {
+	return extensions.all.filter(extension =>
+		extension.id === ONESHOT_EXTENSION_ID || !UPSTREAM_EXTENSION_IDS.has(extension.id));
 }
 
 export let existingExtensions: Array<string> = [];
@@ -30,14 +48,7 @@ export interface IJavaShortcut {
 export function getShortcuts(): Array<IJavaShortcut> {
 	if (javaShortcuts === undefined) {
 		javaShortcuts = [];
-		const selfOwnedShortcuts = getShortcutsRegistration(getInternalExtension(EXTENSION_ID));
-		if (selfOwnedShortcuts) {
-			javaShortcuts.push(...selfOwnedShortcuts);
-		}
 		for (const extension of getJavaExtensions()) {
-			if (extension.id === EXTENSION_ID) {
-				continue;
-			}
 			const shortcuts = getShortcutsRegistration(extension);
 			if (shortcuts) {
 				javaShortcuts.push(...shortcuts);
@@ -47,7 +58,7 @@ export function getShortcuts(): Array<IJavaShortcut> {
 	return javaShortcuts;
 }
 
-function getShortcutsRegistration(extension: vscode.Extension<any>): Array<IJavaShortcut> | undefined {
+function getShortcutsRegistration(extension: JavaContributionSource): Array<IJavaShortcut> | undefined {
 	if (!extension) {
 		return undefined;
 	}
@@ -70,7 +81,7 @@ function getShortcutsRegistration(extension: vscode.Extension<any>): Array<IJava
  * reason, when several extensions contribute a jar with the same file name, only the first one's
  * is kept.
  */
-export function collectJavaExtensions(extensions: readonly vscode.Extension<any>[], serverPluginsDir: string = path.join(getServerHome(), 'plugins')): string[] {
+export function collectJavaExtensions(extensions: readonly JavaContributionSource[], serverPluginsDir: string = path.join(getServerHome(), 'plugins')): string[] {
 	const result = [];
 	if (extensions && extensions.length) {
 		const serverJars = listJars(serverPluginsDir);
@@ -129,7 +140,7 @@ function listJars(folder: string): Set<string> {
 	}
 }
 
-export function collectBuildFilePattern(extensions: readonly vscode.Extension<any>[]) {
+export function collectBuildFilePattern(extensions: readonly JavaContributionSource[]) {
 	const result = [];
 	if (extensions && extensions.length) {
 		for (const extension of extensions) {
@@ -156,7 +167,7 @@ export function getBundlesToReload(): string[] {
 	return [];
 }
 
-export async function onExtensionChange(extensions: readonly vscode.Extension<any>[]): Promise<void> {
+export async function onExtensionChange(extensions: readonly JavaContributionSource[]): Promise<void> {
 	if (isContributedPartUpdated(buildFilePatterns, collectBuildFilePattern(extensions))) {
 		return promptToReload();
 	}
@@ -225,5 +236,3 @@ export interface IBuildTool {
 function isValidBuildTypeConfiguration(buildType: IBuildTool): boolean {
 	return !!buildType.displayName && !!buildType.buildFileNames;
 }
-
-const EXTENSION_ID = 'redhat.java';

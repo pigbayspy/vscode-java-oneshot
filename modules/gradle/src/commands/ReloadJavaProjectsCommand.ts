@@ -13,7 +13,7 @@ export class ReloadJavaProjectsCommand extends Command {
     async run(): Promise<void> {
         const projectsMap = getProjectTreeItemMap();
         if (projectsMap?.size) {
-            // call Reload All Java Projects in redhat.java
+            // call Reload All Java Projects in the Java OneShot language service
             vscode.commands.executeCommand(
                 "java.projectConfiguration.update",
                 Array.from(projectsMap.keys()).map((p) => vscode.Uri.file(p))

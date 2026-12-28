@@ -170,18 +170,6 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
           <div class="row mb-3">
             <div class="col">
               <h3 class="font-weight-light">${escapeHtml(vscode.l10n.t("Extensions"))}</h3>
-              <div ext="redhat.java" displayName="Language Support for Java by Red Hat">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install the Java language support extension..."))}">${escapeHtml(vscode.l10n.t("Install Language Support for Java by Red Hat"))}</a>
-              </div>
-              <div ext="vscjava.vscode-java-debug" displayName="Debugger for Java">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install the Debugger for Java extension..."))}">${escapeHtml(vscode.l10n.t("Install Debugger for Java"))}</a>
-              </div>
-              <div ext="vscjava.vscode-java-test" displayName="Java Test Runner">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install the Java Test Runner extension..."))}">${escapeHtml(vscode.l10n.t("Install Java Test Runner"))}</a>
-              </div>
-              <div ext="vscjava.vscode-maven" displayName="Maven for Java">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install the Maven for Java extension..."))}">${escapeHtml(vscode.l10n.t("Install Maven for Java"))}</a>
-              </div>
               <div ext="SonarSource.sonarlint-vscode" displayName="SonarLint">
                 <a href="#" title="${escapeHtml(vscode.l10n.t("Install SonarLint..."))}">${escapeHtml(vscode.l10n.t("Install SonarLint"))}</a>
               </div>
@@ -193,9 +181,6 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
               </div>
               <div ext="redhat.vscode-xml" displayName="XML">
                 <a href="#" title="${escapeHtml(vscode.l10n.t("Schema validation when editing pom.xml..."))}">${escapeHtml(vscode.l10n.t("Install XML extension"))}</a>
-              </div>
-              <div ext="vscjava.vscode-java-dependency" displayName="Project Manager for Java">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install the Project Manager for Java extension..."))}">${escapeHtml(vscode.l10n.t("Install Project Manager for Java"))}</a>
               </div>
             </div>
           </div>
@@ -209,9 +194,6 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
               </div>
               <div>
                 <a href="command:java.helper.openUrl?%22https%3A%2F%2Fgithub.com%2Fspring-projects%2Fspring-petclinic%22" title="${escapeHtml(vscode.l10n.t("Run PetClinic sample app in VS Code"))}">${escapeHtml(vscode.l10n.t("Spring PetClinic Sample Application"))}</a>
-              </div>
-              <div ext="vmware.vscode-boot-dev-pack" displayName="Spring Boot Extension Pack">
-                <a href="#" title="${escapeHtml(vscode.l10n.t("Install Spring Boot Extension Pack..."))}">${escapeHtml(vscode.l10n.t("Install Spring Boot Extension Pack"))}</a>
               </div>
             </div>
           </div>

@@ -8,7 +8,7 @@ import { sendInfo } from "vscode-extension-telemetry-wrapper";
 import { getGradleServerCommand, getGradleServerEnv, quoteArg } from "./serverUtil";
 import { Logger, LogVerbosity } from "../logger/index";
 import { NO_JAVA_EXECUTABLE, OPT_RESTART, INSTALL_JDK, javaHomeInvalidDirMessage } from "../constant";
-import { extensionInstalled, getMissingJavaInfo } from "../util/config";
+import { getMissingJavaInfo } from "../util/config";
 import { BspProxy } from "../bs/BspProxy";
 import { getRandomPipeName } from "../util/generateRandomPipeName";
 import { createPipeListener, PipeListener } from "../transport/jsonrpc";
@@ -80,14 +80,9 @@ export class GradleServer {
             clearTimeout(this.autoRestartTimer);
             this.autoRestartTimer = undefined;
         }
-        let startBuildServer = false;
-        if (extensionInstalled("redhat.java")) {
-            const isPrepared = this.bspProxy.prepareToStart();
-            if (isPrepared) {
-                startBuildServer = true;
-            } else {
-                this.logger.error("Gradle build server will not start due to pipe path generation failure");
-            }
+        const startBuildServer = this.bspProxy.prepareToStart();
+        if (!startBuildServer) {
+            this.logger.error("Gradle build server will not start due to pipe path generation failure");
         }
         this.bspProxy.setBuildServerStarted(startBuildServer);
         this.bspProxy.start();
@@ -109,8 +104,7 @@ export class GradleServer {
             // as telemetry. Telemetry attribution comes from the low-cardinality
             // GradleServerEnvMissing event above instead.
             this.logger.log(message, LogVerbosity.ERROR);
-            const choice = extensionInstalled("vscjava.vscode-java-pack") ? [INSTALL_JDK] : [];
-            vscode.window.showErrorMessage(message, ...choice).then((selection) => {
+            vscode.window.showErrorMessage(message, INSTALL_JDK).then((selection) => {
                 if (selection === INSTALL_JDK) {
                     vscode.commands.executeCommand("java.installJdk");
                 }

@@ -10,11 +10,11 @@ suite("Extension Test Suite", () => {
     });
 
     test("Extension should be present", () => {
-        assert.ok(vscode.extensions.getExtension("vscjava.vscode-spring-initializr"));
+        assert.ok(vscode.extensions.getExtension("local.java-oneshot"));
     });
 
     test("should activate", () => {
-        const ext = vscode.extensions.getExtension("vscjava.vscode-spring-initializr");
+        const ext = vscode.extensions.getExtension("local.java-oneshot");
         assert.notEqual(ext, null);
         return ext!.activate().then(() => {
             assert.ok(true);

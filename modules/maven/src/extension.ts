@@ -36,7 +36,6 @@ import { runFavoriteCommandsHandler } from "./handlers/favorites/runFavoriteComm
 import { executeLifecyclePhaseHandler } from "./handlers/lifecycle/executeLifecyclePhaseHandler";
 import { HoverProvider } from "./hover/hoverProvider";
 import { registerArtifactSearcher } from "./jdtls/artifactSearcher";
-import { isJavaExtEnabled } from "./jdtls/commands";
 import { mavenOutputChannel } from "./mavenOutputChannel";
 import { mavenTerminal } from "./mavenTerminal";
 import { init as initMavenXsd } from "./mavenXsd";
@@ -165,16 +164,11 @@ async function doActivate(_operationId: string, context: vscode.ExtensionContext
 
     registerCommand(context, "maven.java.projectConfiguration.update", () => {
         MavenExplorerProvider.getInstance().refresh();
-        if (isJavaExtEnabled()) {
-             // Reload All Maven Projects in JDTLS, impl in upstream
-            vscode.commands.executeCommand("java.projectConfiguration.update", MavenProjectManager.projects.map(n => Uri.file(n.pomPath)));
-        }
+        // Reload all Maven projects in the built-in language service.
+        vscode.commands.executeCommand("java.projectConfiguration.update", MavenProjectManager.projects.map(n => Uri.file(n.pomPath)));
     });
 
-    // register artifact searcher if Java language server is activated
-    if (isJavaExtEnabled()) {
-        registerArtifactSearcher(context);
-    }
+    registerArtifactSearcher(context);
 
     // diagnostic
     diagnosticProvider.initialize(context);

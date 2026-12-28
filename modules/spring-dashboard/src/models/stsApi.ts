@@ -8,46 +8,17 @@ import { promisify } from "util";
 import * as vscode from 'vscode';
 import { ExtensionAPI } from "../types/sts-api";
 import * as lsp from "vscode-languageclient";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
 const execFile = promisify(cp.execFile);
 
 export let stsApi: ExtensionAPI | undefined;
 
-/**
- * The oldest Spring Tools version the dashboard works with: 2.5.0 added the `projectName:`
- * query parameter used to request the static symbols of a project.
- */
-export const MIN_STS_VERSION = "2.5.0";
-
-// A failed activation is retried, but the version warning should only be shown once.
-let versionWarningShown = false;
-
-// Older versions do not understand the `projectName:` query parameter.
-let staticSymbolsSupported = true;
-
 export async function initialize(): Promise<ExtensionAPI> {
     if (stsApi === undefined) {
-        const stsExt = getInternalExtension("vmware.vscode-spring-boot");
-        if (!stsExt) {
-            throw new Error("Extension vmware.vscode-spring-boot not enabled.");
-        }
-        const version: string = stsExt.packageJSON.version;
-        staticSymbolsSupported = !isOlderVersion(version, MIN_STS_VERSION);
-        if (!staticSymbolsSupported && !versionWarningShown) {
-            versionWarningShown = true;
-            // Live data keeps working, so this does not stop the dashboard.
-            vscode.window.showErrorMessage(`Spring Boot Dashboard requires Spring Boot Tools ${MIN_STS_VERSION} or newer to show static beans and endpoints, but ${version} is installed.`);
-        }
-        const api = await stsExt.activate() as ExtensionAPI | undefined;
-        if (!api) {
-            throw new Error("Spring Boot Tools returned no API.");
-        }
-        stsApi = api;
-        return api;
-    } else {
-        return stsApi;
+        stsApi = await getService('spring').ready as ExtensionAPI;
     }
+    return stsApi;
 }
 
 export async function getBeansDependingOn(processKey: string, beanName: string) {
@@ -195,11 +166,7 @@ async function getMainClassFromPid(pid: string) {
 }
 
 async function getJreHome() {
-    const javaExt = getInternalExtension("redhat.java");
-    if (!javaExt) {
-        return undefined;
-    }
-    return javaExt.exports.javaRequirement?.tooling_jre;
+    return getService('language').api?.javaRequirement?.tooling_jre;
 }
 
 /**
@@ -210,11 +177,6 @@ export async function requestWorkspaceSymbols(projectName: string): Promise<{
     beans: lsp.SymbolInformation[],
     mappings: lsp.SymbolInformation[]
 }> {
-    // An older Spring Tools would take the query parameter for symbol text and return
-    // unrelated symbols, or none; the version warning already told the user why.
-    if (!staticSymbolsSupported) {
-        return { beans: [], mappings: [] };
-    }
     // Spring Tools ends the project name at the first "?" and has no way to escape it, so
     // such a name would be cut short and match another project, or none.
     if (projectName.includes("?")) {
@@ -241,21 +203,6 @@ export async function getActiveProfiles(processKey: string) {
         processKey: processKey,
         endpoint: "profiles"
     }) as string[];
-    
-    return result;
-}
 
-/**
- * Compares the numeric `major.minor.patch` parts, e.g. `2.5.2026120300` is not older than `2.5.0`.
- */
-export function isOlderVersion(version: string, minimum: string): boolean {
-    const actual = version.split(".").map(part => parseInt(part, 10) || 0);
-    const required = minimum.split(".").map(part => parseInt(part, 10) || 0);
-    for (let i = 0; i < required.length; i++) {
-        const part = actual[i] ?? 0;
-        if (part !== required[i]) {
-            return part < required[i];
-        }
-    }
-    return false;
+    return result;
 }

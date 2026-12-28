@@ -26,7 +26,7 @@ import {HighlightService, HighlightParams} from './highlight-service';
 import { JVM, findJvm, findJdk } from '@pivotal-tools/jvm-launch-utils';
 import {HighlightCodeLensProvider} from "./code-lens-service";
 import { CdsSupport, CdsResult } from './cds';
-import { getInternalExtension } from '../../../shared/internalApi';
+import { getService } from '../../../shared/services';
 
 const p2c = P2C.createConverter(undefined, false, false);
 
@@ -139,15 +139,12 @@ async function getJdtUserDefinedJavaHome(log: OutputChannel): Promise<string> {
 }
 
 async function findJdtEmbeddedJRE(): Promise<string | undefined> {
-    const javaExtension = getInternalExtension('redhat.java');
-    if (javaExtension) {
-        const jreHome = Path.resolve(javaExtension.extensionPath, 'jre');
-        if (await isDirectory(jreHome)) {
-            const entries = await readDirectory(jreHome);
-            for (const [candidate] of entries) {
-                if (await fileExists(Path.join(jreHome, candidate, "bin"))) {
-                    return Path.join(jreHome, candidate);
-                }
+    const jreHome = Path.resolve(getService('language').rootPath, 'jre');
+    if (await isDirectory(jreHome)) {
+        const entries = await readDirectory(jreHome);
+        for (const [candidate] of entries) {
+            if (await fileExists(Path.join(jreHome, candidate, "bin"))) {
+                return Path.join(jreHome, candidate);
             }
         }
     }

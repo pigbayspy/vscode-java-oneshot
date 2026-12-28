@@ -8,7 +8,6 @@ import * as util from "util";
 import { initialize as initializeIdle } from "./idle";
 import { initialize as initializeScheduler } from "./scheduler";
 import { sendInfo } from "vscode-extension-telemetry-wrapper";
-import { getInternalExtension } from "../../../shared/internalApi";
 
 const readFile = util.promisify(fsReadFile);
 
@@ -25,7 +24,7 @@ export function getExtensionContext() {
 }
 
 export function isExtensionInstalled(extName: string) {
-  return !!(getInternalExtension(extName) ?? vscode.extensions.getExtension(extName));
+  return !!vscode.extensions.getExtension(extName);
 }
 
 export async function recommendExtension(extName: string, message: string): Promise<void> {

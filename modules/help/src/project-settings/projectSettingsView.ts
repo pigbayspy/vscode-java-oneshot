@@ -4,7 +4,7 @@
 import { escapeHtml, webviewLanguage, localizationBootstrap } from "../l10n/host";
 import * as path from "path";
 import * as vscode from "vscode";
-import { instrumentOperation, sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
+import { instrumentOperation, sendError, sendInfo } from "vscode-extension-telemetry-wrapper";
 import { getExtensionContext, getNonce } from "../utils";
 import { ClasspathRequestHandler } from "./handlers/ClasspathRequestHandler";
 import { MavenRequestHandler } from "./handlers/MavenRequestHandler";
@@ -12,13 +12,11 @@ import { CompilerRequestHandler } from "./handlers/CompilerRequestHandler";
 import { ProjectSettingsException, ProjectInfo } from "./types";
 import _ from "lodash";
 import { getProjectNameFromUri, isDefaultProject } from "../utils/jdt";
-import { compareVersions } from "compare-versions";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
 let projectSettingsPanel: vscode.WebviewPanel | undefined;
 let lsApi: LanguageServerAPI | undefined;
 
-const MINIMUM_JAVA_EXTENSION_VERSION: string = "1.31.0";
 class ProjectSettingView {
 
     private classpathRequestHandler: ClasspathRequestHandler | undefined = undefined;
@@ -133,32 +131,7 @@ class ProjectSettingView {
         if (lsApi) {
             return true;
         }
-        const javaExt = getInternalExtension("redhat.java");
-        if (!javaExt) {
-            projectSettingsPanel?.webview.postMessage({
-                command: "main.onException",
-                exception: ProjectSettingsException.JavaExtensionNotInstalled,
-            });
-            const err: Error = new Error("The extension 'redhat.java' is not installed.");
-            setUserError(err);
-            sendError(err);
-            return false;
-        }
-
-        const javaExtVersion: string = javaExt.packageJSON.version;
-        if (compareVersions(javaExtVersion, MINIMUM_JAVA_EXTENSION_VERSION) < 0) {
-            projectSettingsPanel?.webview.postMessage({
-                command: "main.onException",
-                exception: ProjectSettingsException.StaleJavaExtension,
-            });
-            const err: Error = new Error(`The extension version of 'redhat.java' (${javaExtVersion}) is too stale.`);
-            setUserError(err);
-            sendError(err);
-            return false;
-        }
-
-        await javaExt.activate();
-        lsApi = javaExt.exports;
+        lsApi = await getService('language').ready;
 
         if (lsApi) {
             getExtensionContext().subscriptions.push(

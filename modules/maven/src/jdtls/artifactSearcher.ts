@@ -5,7 +5,8 @@ import * as path from "path";
 import * as vscode from "vscode";
 import { applyWorkspaceEdit } from "../utils/editUtils";
 import { registerCommand } from "../utils/uiUtils";
-import { executeJavaLanguageServerCommand, getJavaExtension, isJavaExtActivated } from "./commands";
+import { getService } from "../../../shared/services";
+import { executeJavaLanguageServerCommand } from "./commands";
 
 // Please refer to https://help.eclipse.org/2019-06/index.jsp?topic=%2Forg.eclipse.jdt.doc.isv%2Freference%2Fapi%2Fconstant-values.html
 const UNDEFINED_TYPE = "16777218"; // e.g. Unknown var;
@@ -15,24 +16,21 @@ const COMMAND_SEARCH_ARTIFACT = "maven.artifactSearch";
 const TITLE_RESOLVE_UNKNOWN_TYPE = "Resolve unknown type";
 
 export function registerArtifactSearcher(context: vscode.ExtensionContext): void {
-    const javaExt: vscode.Extension<any> | undefined = getJavaExtension();
-    if (javaExt) {
-        const resolver: TypeResolver = new TypeResolver(path.join(context.extensionPath, "resources", "IndexData"));
+    const resolver: TypeResolver = new TypeResolver(path.join(context.extensionPath, "resources", "IndexData"));
 
-        registerCommand(context, COMMAND_SEARCH_ARTIFACT, async (param: any) => await resolver.pickAndAddDependency(param));
+    registerCommand(context, COMMAND_SEARCH_ARTIFACT, async (param: any) => await resolver.pickAndAddDependency(param));
 
-        context.subscriptions.push(vscode.languages.registerHoverProvider("java", {
-            provideHover(document: vscode.TextDocument, position: vscode.Position, _token: vscode.CancellationToken): vscode.ProviderResult<vscode.Hover> {
-                return resolver.getArtifactsHover(document, position);
-            }
-        }));
+    context.subscriptions.push(vscode.languages.registerHoverProvider("java", {
+        provideHover(document: vscode.TextDocument, position: vscode.Position, _token: vscode.CancellationToken): vscode.ProviderResult<vscode.Hover> {
+            return resolver.getArtifactsHover(document, position);
+        }
+    }));
 
-        context.subscriptions.push(vscode.languages.registerCodeActionsProvider("java", {
-            provideCodeActions(document: vscode.TextDocument, range: vscode.Range | vscode.Selection, codeActionContext: vscode.CodeActionContext, _token: vscode.CancellationToken): vscode.ProviderResult<(vscode.Command | vscode.CodeAction)[]> {
-                return resolver.getArtifactsCodeActions(document, codeActionContext, range);
-            }
-        }));
-    }
+    context.subscriptions.push(vscode.languages.registerCodeActionsProvider("java", {
+        provideCodeActions(document: vscode.TextDocument, range: vscode.Range | vscode.Selection, codeActionContext: vscode.CodeActionContext, _token: vscode.CancellationToken): vscode.ProviderResult<(vscode.Command | vscode.CodeAction)[]> {
+            return resolver.getArtifactsCodeActions(document, codeActionContext, range);
+        }
+    }));
 }
 
 class TypeResolver {
@@ -55,7 +53,7 @@ class TypeResolver {
     }
 
     public getArtifactsHover(document: vscode.TextDocument, position: vscode.Position): vscode.Hover | undefined {
-        if (!isJavaExtActivated()) {
+        if (!getService('language').active) {
             return undefined;
         }
 
@@ -93,7 +91,7 @@ class TypeResolver {
     }
 
     public getArtifactsCodeActions(document: vscode.TextDocument, context: vscode.CodeActionContext, _selectRange: vscode.Range): vscode.CodeAction[] | undefined {
-        if (!isJavaExtActivated()) {
+        if (!getService('language').active) {
             return undefined;
         }
 
@@ -135,7 +133,7 @@ class TypeResolver {
     }
 
     public async pickAndAddDependency(param: any): Promise<void> {
-        if (!isJavaExtActivated()) {
+        if (!getService('language').active) {
             return;
         }
 

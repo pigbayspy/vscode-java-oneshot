@@ -58,11 +58,6 @@ export namespace Dialog {
     export const NO: string = 'No';
 }
 
-export namespace ExtensionName {
-    export const JAVA_DEBUGGER: string = 'vscjava.vscode-java-debug';
-    export const JAVA_LANGUAGE_SUPPORT: string = 'redhat.java';
-}
-
 export namespace Context {
     export const ACTIVATION_CONTEXT_KEY: string = 'java:testRunnerActivated';
 }

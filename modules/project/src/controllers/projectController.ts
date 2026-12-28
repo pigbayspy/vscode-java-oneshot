@@ -5,7 +5,8 @@ import * as fse from "fs-extra";
 import * as _ from "lodash";
 import * as path from "path";
 import * as semver from "semver";
-import { commands, Disposable, Extension, ExtensionContext, extensions, QuickPickItem, Uri, window, workspace } from "vscode";
+import { commands, Disposable, ExtensionContext, extensions, QuickPickItem, Uri, window, workspace } from "vscode";
+import { getService, ServiceName } from "../../../shared/services";
 import { instrumentOperationAsVsCodeCommand, sendInfo } from "vscode-extension-telemetry-wrapper";
 import { Commands } from "../commands";
 import { Utility } from "../utility";
@@ -87,11 +88,10 @@ interface IProjectType {
     metadata: IProjectTypeMetadata;
 }
 
-import { getInternalExtension } from "../../../shared/internalApi";
-
 interface IProjectTypeMetadata {
     type: ProjectType;
-    extensionId: string;
+    service?: ServiceName;
+    extensionId?: string;
     extensionName: string;
     leastExtensionVersion?: string;
     createCommandId: string;
@@ -115,11 +115,15 @@ enum ProjectType {
 }
 
 async function ensureExtension(typeName: string, metaData: IProjectTypeMetadata): Promise<boolean> {
+    if (metaData.service) {
+        await getService(metaData.service).ready;
+        return true;
+    }
     if (!metaData.extensionId) {
         return true;
     }
 
-    const extension: Extension<any> | undefined = getInternalExtension(metaData.extensionId) ?? extensions.getExtension(metaData.extensionId);
+    const extension = extensions.getExtension(metaData.extensionId);
     if (extension === undefined) {
         await promptInstallExtension(typeName, metaData);
         return false;
@@ -209,8 +213,8 @@ const projectTypes: IProjectType[] = [
         description: "create from archetype",
         metadata: {
             type: ProjectType.Maven,
-            extensionId: "vscjava.vscode-maven",
-            extensionName: "Maven for Java",
+            service: "maven",
+            extensionName: "Java OneShot",
             createCommandId: "maven.archetype.generate",
         },
     },
@@ -218,9 +222,8 @@ const projectTypes: IProjectType[] = [
         displayName: "Gradle",
         metadata: {
             type: ProjectType.Gradle,
-            extensionId: "vscjava.vscode-gradle",
-            extensionName: "Gradle for Java",
-            leastExtensionVersion: "3.10.0",
+            service: "gradle",
+            extensionName: "Java OneShot",
             createCommandId: "gradle.createProject",
         },
     },
@@ -228,8 +231,8 @@ const projectTypes: IProjectType[] = [
         displayName: "Spring Boot",
         metadata: {
             type: ProjectType.SpringBoot,
-            extensionId: "vscjava.vscode-spring-initializr",
-            extensionName: "Spring Initializr Java Support",
+            service: "spring-initializr",
+            extensionName: "Java OneShot",
             createCommandId: "spring.initializr.createProject",
         },
     },
@@ -256,9 +259,8 @@ const projectTypes: IProjectType[] = [
         description: "create from archetype",
         metadata: {
             type: ProjectType.JavaFX,
-            extensionId: "vscjava.vscode-maven",
-            extensionName: "Maven for Java",
-            leastExtensionVersion: "0.35.0",
+            service: "maven",
+            extensionName: "Java OneShot",
             createCommandId: "maven.archetype.generate",
             createCommandArgs: [{
                 archetypeGroupId: "org.openjfx",

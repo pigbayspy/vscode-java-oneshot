@@ -10,20 +10,12 @@ import { gt, eq } from "semver";
 import { fetchInitProps } from "../welcome/index";
 
 export async function createMavenProjectCmdHandler(_context: vscode.ExtensionContext) {
-  if (!await validateAndRecommendExtension("vscjava.vscode-maven", vscode.l10n.t("Maven extension is recommended to help create Java projects and work with custom goals."), true)) {
-    return;
-  }
-
   await vscode.commands.executeCommand("maven.archetype.generate");
 }
 
 // TODO: add entry to create standalone Java file
 
 export async function createSpringBootProjectCmdHandler(_context: vscode.ExtensionContext) {
-  if (!await validateAndRecommendExtension("vscjava.vscode-spring-initializr", vscode.l10n.t("Spring Initializr extension is recommended to help create Spring Boot projects and manage dependencies."), true)) {
-    return;
-  }
-
   await vscode.commands.executeCommand("spring.initializr.createProject");
 }
 

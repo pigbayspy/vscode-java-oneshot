@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { getInternalExtension } from "../../shared/internalApi";
+import { getService } from "../../shared/services";
 import { commands, window } from "vscode";
 import { logger, LogVerbosity, Logger } from "./logger";
 import { Api } from "./api";
@@ -403,33 +403,15 @@ export class Extension {
     }
 
     private async registerGradleTestRunner(): Promise<void> {
-        // To register the Gradle test runner, we need to wait for the Test Runner extension to be activated.
-        // The Test Runner extension depends on the Java extension, VS Code has an issue that it doesn't
-        // activate the Java extension before the Test Runner extension if we call activate() for the test extension.
-        // Thus here we need to activate the Java extension first.
-        const javaLsExtension = getInternalExtension("redhat.java");
-        if (!javaLsExtension) {
-            return;
-        }
-
-        const javaLsApi = await javaLsExtension.activate();
-        if (!javaLsApi.serverReady) {
-            return;
-        }
-
-        await javaLsApi.serverReady();
-        const testExtension = getInternalExtension("vscjava.vscode-java-test");
-        if (testExtension) {
-            const testRunnerApi = await testExtension.activate();
-            if (testRunnerApi) {
-                const testRunner = this.buildServerController.getGradleTestRunner(testRunnerApi, this.taskServerClient);
-                testRunnerApi.registerTestProfile("Delegate Test to Gradle", vscode.TestRunProfileKind.Run, testRunner);
-                testRunnerApi.registerTestProfile(
-                    "Delegate Test to Gradle (Debug)",
-                    vscode.TestRunProfileKind.Debug,
-                    testRunner
-                );
-            }
-        }
+        const languageApi = await getService('language').ready;
+        await languageApi.serverReady();
+        const testRunnerApi = await getService('test').ready;
+        const testRunner = this.buildServerController.getGradleTestRunner(testRunnerApi, this.taskServerClient);
+        testRunnerApi.registerTestProfile("Delegate Test to Gradle", vscode.TestRunProfileKind.Run, testRunner);
+        testRunnerApi.registerTestProfile(
+            "Delegate Test to Gradle (Debug)",
+            vscode.TestRunProfileKind.Debug,
+            testRunner
+        );
     }
 }

@@ -32,7 +32,7 @@ export async function registerCopilotContextProviders(
         }
         // Register the Java completion context provider
         const provider: ContextProvider<SupportedContextItem> = {
-            id: 'vscjava.vscode-java-dependency', // use extension id as provider id for now
+            id: 'local.java-oneshot.project',
             selector: [{ language: "java" }],
             resolver: { resolve: createJavaContextResolver() }
         };

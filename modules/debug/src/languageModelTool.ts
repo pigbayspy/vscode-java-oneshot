@@ -4,7 +4,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { getInternalExtension } from "../../shared/internalApi";
+import { getService } from "../../shared/services";
 import { ENABLE_NO_CONFIG_DEBUG } from "./constants";
 import {
     beginDebugSessionInvocation,
@@ -78,10 +78,10 @@ function getJavaMajorVersion(): string {
     }
     // Best-effort probe: read JAVA_HOME / PATH-resolved `java -version` output.
     // We DO NOT shell out here (extension activation perf budget) — instead we
-    // look at the redhat.java extension's resolved JDK if available.
+    // look at the Java OneShot language service's resolved JDK if available.
     try {
-        const javaExt = getInternalExtension('redhat.java');
-        const apiVersion = (javaExt?.exports as { javaRequirement?: { java_version?: string } } | undefined)
+        const javaExt = getService('language');
+        const apiVersion = (javaExt?.api as { javaRequirement?: { java_version?: string } } | undefined)
             ?.javaRequirement?.java_version;
         cachedJavaMajorVersion = classifyJavaMajorVersion(apiVersion ?? process.env.JAVA_VERSION);
     } catch {
@@ -506,8 +506,8 @@ function detectProjectType(workspacePath: string): 'maven' | 'gradle' | 'vscode'
     // Check if VS Code Java extension is likely managing compilation
     const workspaceFolder = vscode.workspace.getWorkspaceFolder(vscode.Uri.file(workspacePath));
     if (workspaceFolder) {
-        const javaExt = getInternalExtension('redhat.java');
-        if (javaExt?.isActive) {
+        const javaExt = getService('language');
+        if (javaExt?.active) {
             return 'vscode';
         }
     }
@@ -702,8 +702,8 @@ async function ensureVSCodeCompilation(workspaceUri: vscode.Uri): Promise<DebugJ
         }
 
         // Check if Java extension is active and in standard mode
-        const javaExt = getInternalExtension('redhat.java');
-        if (!javaExt?.isActive) {
+        const javaExt = getService('language');
+        if (!javaExt?.active) {
             return {
                 success: true,
                 message: 'Java Language Server is not active. Proceeding with debug, but ensure your code is compiled.'

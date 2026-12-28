@@ -2,14 +2,14 @@
 // Licensed under the MIT license.
 
 import * as path from 'path';
-import { commands, ConfigurationChangeEvent, DebugConfiguration, Event, Extension, ExtensionContext, TestItem, TestRunProfileKind, TextDocument, TextDocumentChangeEvent, TextEditor, Uri, window, workspace } from 'vscode';
+import { commands, ConfigurationChangeEvent, DebugConfiguration, Event, ExtensionContext, TestItem, TestRunProfileKind, TextDocument, TextDocumentChangeEvent, TextEditor, Uri, window, workspace } from 'vscode';
 import { dispose as disposeTelemetryWrapper, initializeFromJsonFile, instrumentOperation, instrumentOperationAsVsCodeCommand } from 'vscode-extension-telemetry-wrapper';
 import { navigateToTestOrTarget } from './commands/navigation/navigationCommands';
 import { generateTests } from './commands/generationCommands';
 import { runTestsFromJavaProjectExplorer } from './commands/projectExplorerCommands';
 import { refreshExplorer, refreshProject, runTestsFromTestExplorer } from './commands/testExplorerCommands';
 import { openStackTrace } from './commands/testReportCommands';
-import { Context, ExtensionName, JavaTestRunnerCommands, VSCodeCommands } from './constants';
+import { Context, JavaTestRunnerCommands, VSCodeCommands } from './constants';
 import { createTestController, refreshTestSourcePaths, testController, watchers } from './controller/testController';
 import { updateItemForDocument, updateItemForDocumentWithDebounce } from './controller/utils';
 import { IProgressProvider } from './debugger.api';
@@ -21,7 +21,7 @@ import { enableTests } from './commands/testDependenciesCommands';
 import { testRunnerService } from './controller/testRunnerService';
 import { TestRunner } from './java-test-runner.api';
 import { parsePartsFromTestId, parseTestIdFromParts } from './utils/testItemUtils';
-import { getInternalExtension } from '../../shared/internalApi';
+import { getService } from '../../shared/services';
 
 export let extensionContext: ExtensionContext;
 let componentsRegistered: boolean = false;
@@ -54,52 +54,43 @@ export async function deactivate(): Promise<void> {
 }
 
 async function doActivate(_operationId: string, context: ExtensionContext): Promise<void> {
-    const javaLanguageSupport: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
-    if (javaLanguageSupport?.isActive) {
-        const extensionApi: any = javaLanguageSupport.exports;
-        if (!extensionApi) {
-            return;
-        }
-
-        if (extensionApi.serverMode === LanguageServerMode.LightWeight) {
-            if (extensionApi.onDidServerModeChange) {
-                const onDidServerModeChange: Event<string> = extensionApi.onDidServerModeChange;
-                context.subscriptions.push(onDidServerModeChange(async (mode: string) => {
-                    if (mode === LanguageServerMode.Standard) {
-                        testSourceProvider.clear();
-                        registerComponents(context);
-                    }
-                }));
-            }
-        } else {
-            await extensionApi.serverReady();
-            registerComponents(context);
-        }
-
-        if (extensionApi.onDidClasspathUpdate) {
-            const onDidClasspathUpdate: Event<Uri> = extensionApi.onDidClasspathUpdate;
-            context.subscriptions.push(onDidClasspathUpdate(async (uri: Uri) => {
-                // workaround: wait more time to make sure Language Server has updated all caches
-                setTimeout(() => {
+    const languageApi: any = await getService('language').ready;
+    if (languageApi.serverMode === LanguageServerMode.LightWeight) {
+        if (languageApi.onDidServerModeChange) {
+            const onDidServerModeChange: Event<string> = languageApi.onDidServerModeChange;
+            context.subscriptions.push(onDidServerModeChange(async (mode: string) => {
+                if (mode === LanguageServerMode.Standard) {
                     testSourceProvider.clear();
-                    refreshProject(uri);
-                }, 1000 /* ms */);
+                    registerComponents(context);
+                }
             }));
         }
+    } else {
+        await languageApi.serverReady();
+        registerComponents(context);
+    }
 
-        if (extensionApi.onDidProjectsImport) {
-            const onDidProjectsImport: Event<Uri[]> = extensionApi.onDidProjectsImport;
-            context.subscriptions.push(onDidProjectsImport(async () => {
+    if (languageApi.onDidClasspathUpdate) {
+        const onDidClasspathUpdate: Event<Uri> = languageApi.onDidClasspathUpdate;
+        context.subscriptions.push(onDidClasspathUpdate(async (uri: Uri) => {
+            // workaround: wait more time to make sure Language Server has updated all caches
+            setTimeout(() => {
                 testSourceProvider.clear();
-                refreshExplorer();
-            }));
-        }
+                refreshProject(uri);
+            }, 1000 /* ms */);
+        }));
     }
 
-    const javaDebugger: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_DEBUGGER);
-    if (javaDebugger?.isActive) {
-        progressProvider = javaDebugger.exports?.progressProvider;
+    if (languageApi.onDidProjectsImport) {
+        const onDidProjectsImport: Event<Uri[]> = languageApi.onDidProjectsImport;
+        context.subscriptions.push(onDidProjectsImport(async () => {
+            testSourceProvider.clear();
+            refreshExplorer();
+        }));
     }
+
+    const debugApi: any = await getService('debug').ready;
+    progressProvider = debugApi?.progressProvider;
 }
 
 function registerComponents(context: ExtensionContext): void {

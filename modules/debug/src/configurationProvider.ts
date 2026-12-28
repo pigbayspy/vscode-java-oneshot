@@ -144,8 +144,8 @@ export class JavaDebugConfigurationProvider implements vscode.DebugConfiguration
                 }
                 resolve([defaultLaunchConfig, ...launchConfigs]);
             } catch (ex) {
-                if (ex instanceof utility.JavaExtensionNotEnabledError) {
-                    utility.guideToInstallJavaExtension();
+                if (ex instanceof utility.JavaLanguageServiceUnavailableError) {
+                    utility.showJavaLanguageServiceError();
                 } else {
                     // tslint:disable-next-line
                     console.error(ex);
@@ -425,8 +425,8 @@ export class JavaDebugConfigurationProvider implements vscode.DebugConfiguration
             delete config.__progressId;
             return config;
         } catch (ex) {
-            if (ex instanceof utility.JavaExtensionNotEnabledError) {
-                utility.guideToInstallJavaExtension();
+            if (ex instanceof utility.JavaLanguageServiceUnavailableError) {
+                utility.showJavaLanguageServiceError();
                 return undefined;
             }
             if (ex instanceof utility.UserError) {

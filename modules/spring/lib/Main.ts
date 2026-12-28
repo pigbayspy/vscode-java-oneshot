@@ -25,8 +25,8 @@ import { startPropertiesConversionSupport } from "./convert-props-yaml";
 import { activateCopilotFeatures, registerQueryExplainCommand } from "./copilot";
 import { StructureManager } from "./explorer/structure-tree-manager";
 import { ExplorerTreeProvider } from "./explorer/explorer-tree-provider";
-import { JavaToolingDescriptor, JavaToolingManager } from "./java-tooling";
-import { intellijBuildProvider, mavenGradleExtensionsBuildProvider, registerBuildCommands } from "./build-provider";
+import { javaToolingReady } from "./java-tooling";
+import { commandBuildProvider, registerBuildCommands } from "./build-provider";
 
 const PROPERTIES_LANGUAGE_ID = "spring-boot-properties";
 const YAML_LANGUAGE_ID = "spring-boot-properties-yaml";
@@ -38,33 +38,10 @@ const JPA_QUERY_PROPERTIES_LANGUAGE_ID = "jpa-query-properties";
 
 const STOP_ASKING = "Stop Asking";
 
-const JAVA_TOOLING_DESCRIPTORS: JavaToolingDescriptor[] = [
-    {
-        extensionId: 'redhat.java',
-        installExtensionId: 'vscjava.vscode-java-pack',
-        installLabel: 'RedHat',
-        buildProvider: mavenGradleExtensionsBuildProvider
-    },
-    {
-        extensionId: 'jetbrains.intellij-server',
-        installExtensionId: 'jetbrains.intellij-server',
-        installLabel: 'JetBrains',
-        buildProvider: intellijBuildProvider
-    }
-];
-
 /** Called when extension is activated */
 export async function activate(context: ExtensionContext): Promise<ExtensionAPI> {
 
-    const buildProvider = new JavaToolingManager(JAVA_TOOLING_DESCRIPTORS).ensureReady().then(tooling => {
-        if (!tooling) {
-            window.showInformationMessage('Spring Boot extension is running without language server support because no Java tooling extension was found.');
-        }
-        return tooling?.buildProvider ?? mavenGradleExtensionsBuildProvider;
-    }).catch(error => {
-        console.error('Failed to activate Java tooling:', error);
-        return mavenGradleExtensionsBuildProvider;
-    });
+    const buildProvider = javaToolingReady().then(() => commandBuildProvider);
 
     registerQueryExplainCommand(context);
 

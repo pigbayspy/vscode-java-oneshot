@@ -7,7 +7,7 @@ import * as fse from "fs-extra";
 import * as path from "path";
 import { findDefaultRuntimeFromSettings, getMajorVersion, listJdks } from "./jdkUtils";
 import { sendInfo } from "vscode-extension-telemetry-wrapper";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 type AutoDetect = "on" | "off";
 export const REQUIRED_JDK_VERSION = 17;
 
@@ -87,16 +87,8 @@ export async function findValidJavaHome(): Promise<string | undefined> {
     return undefined;
 }
 
-export function extensionInstalled(extensionId: string): boolean {
-    return !!(getInternalExtension(extensionId) ?? vscode.extensions.getExtension(extensionId));
-}
-
-export function getRedHatJavaEmbeddedJRE(): string | undefined {
-    if (!extensionInstalled("redhat.java")) {
-        return undefined;
-    }
-
-    const jreHome = path.join(getInternalExtension("redhat.java")!.extensionPath, "jre");
+export function getEmbeddedJavaRuntime(): string | undefined {
+    const jreHome = path.join(getService('language').rootPath, "jre");
     if (fse.existsSync(jreHome) && fse.statSync(jreHome).isDirectory()) {
         const candidates = fse.readdirSync(jreHome);
         for (const candidate of candidates) {
@@ -323,12 +315,9 @@ export function getGradleConfig(): GradleConfig {
         gradleConfig.setJavaHome(javaHome);
     }
     gradleConfig.setWrapperEnabled(getConfigJavaImportGradleWrapperEnabled());
-    const javaExtension = getInternalExtension("redhat.java");
-    if (javaExtension) {
-        const version = javaExtension.packageJSON.version;
-        if (version) {
-            gradleConfig.setJavaExtensionVersion(version);
-        }
+    const version = getService('language').manifest.version;
+    if (version) {
+        gradleConfig.setJavaExtensionVersion(version);
     }
     return gradleConfig;
 }

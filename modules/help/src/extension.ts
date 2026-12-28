@@ -4,7 +4,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import * as vscode from "vscode";
-import { dispose as disposeTelemetryWrapper, initialize, instrumentOperation, sendInfo } from "vscode-extension-telemetry-wrapper";
+import { dispose as disposeTelemetryWrapper, instrumentOperation, sendInfo } from "vscode-extension-telemetry-wrapper";
 import { BeginnerTipsViewSerializer } from "./beginner-tips";
 import { initialize as initCommands } from "./commands";
 import { initDaemon, sendLSPUsageStats } from "./daemon";
@@ -23,8 +23,6 @@ import { KEY_SHOW_WHEN_USING_JAVA } from "./utils/globalState";
 import { scheduleAction } from "./utils/scheduler";
 import { showWelcomeWebview, WelcomeViewSerializer } from "./welcome";
 import { ProjectSettingsViewSerializer } from "./project-settings/projectSettingsView";
-import { TelemetryFilter } from "./utils/telemetryFilter";
-import { getInternalExtension } from "../../shared/internalApi";
 
 let cleanJavaWorkspaceIndicator: string;
 let activatedTimestamp: number;
@@ -33,7 +31,6 @@ export let activatingTimestamp: number;
 export async function activate(context: vscode.ExtensionContext) {
   activatingTimestamp = performance.now();
   syncState(context);
-  initializeTelemetry(context);
   // initialize exp service ahead of activation operation to make sure exp context properties are set.
   await initExp(context);
   await instrumentOperation("activation", initializeExtension)(context);
@@ -87,20 +84,6 @@ function syncState(_context: vscode.ExtensionContext): void {
   _context.globalState.setKeysForSync([KEY_SHOW_WHEN_USING_JAVA]);
 }
 
-function initializeTelemetry(_context: vscode.ExtensionContext) {
-  const ext = getInternalExtension("vscjava.vscode-java-pack");
-  const packageInfo = ext ? ext.packageJSON : undefined;
-  if (packageInfo) {
-    if (packageInfo.aiKey) {
-      initialize(packageInfo.id, packageInfo.version, packageInfo.aiKey, {
-        replacementOptions: [
-          TelemetryFilter.hideUrlOption,
-          TelemetryFilter.hideJwtTokenOption
-        ]
-      });
-    }
-  }
-}
 
 export async function deactivate() {
   const now = performance.now();

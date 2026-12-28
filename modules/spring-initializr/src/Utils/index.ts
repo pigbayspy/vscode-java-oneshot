@@ -11,16 +11,15 @@ import * as path from "path";
 import * as url from "url";
 import * as vscode from "vscode";
 import * as xml2js from "xml2js";
-import { getInternalExtension } from "../../../shared/internalApi";
 
+let EXTENSION_ROOT_PATH: string;
 let EXTENSION_PUBLISHER: string;
 let EXTENSION_NAME: string;
 let EXTENSION_VERSION: string;
-let EXTENSION_AI_KEY: string;
 
 export async function loadPackageInfo(context: vscode.ExtensionContext): Promise<void> {
-    const { publisher, name, version, aiKey } = await fse.readJSON(context.asAbsolutePath("./package.json"));
-    EXTENSION_AI_KEY = aiKey;
+    EXTENSION_ROOT_PATH = context.extensionPath;
+    const { publisher, name, version } = await fse.readJSON(context.asAbsolutePath("./package.json"));
     EXTENSION_PUBLISHER = publisher;
     EXTENSION_NAME = name;
     EXTENSION_VERSION = version;
@@ -31,9 +30,6 @@ export function getExtensionId(): string {
 }
 export function getVersion(): string {
     return EXTENSION_VERSION;
-}
-export function getAiKey(): string {
-    return EXTENSION_AI_KEY;
 }
 export function getTempFolder(): string {
     return path.join(os.tmpdir(), getExtensionId());
@@ -89,16 +85,14 @@ export async function downloadFile(targetUrl: string, readContent?: boolean, cus
     });
 }
 
-export async function writeFileToExtensionRoot(relateivePath: string, data: string | Buffer): Promise<void> {
-    const extensionRootPath: string = getInternalExtension(getExtensionId()).extensionPath;
-    const filepath: string = path.join(extensionRootPath, relateivePath);
+export async function writeFileToExtensionRoot(relativePath: string, data: string | Buffer): Promise<void> {
+    const filepath: string = path.join(EXTENSION_ROOT_PATH, relativePath);
     await fse.ensureFile(filepath);
     await fse.writeFile(filepath, data);
 }
 
-export async function readFileFromExtensionRoot(relateivePath: string): Promise<string> {
-    const extensionRootPath: string = getInternalExtension(getExtensionId()).extensionPath;
-    const filepath: string = path.join(extensionRootPath, relateivePath);
+export async function readFileFromExtensionRoot(relativePath: string): Promise<string> {
+    const filepath: string = path.join(EXTENSION_ROOT_PATH, relativePath);
     if (await fse.pathExists(filepath)) {
         const buf: Buffer = await fse.readFile(filepath);
         return buf.toString();

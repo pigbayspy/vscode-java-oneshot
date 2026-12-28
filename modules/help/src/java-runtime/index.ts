@@ -10,7 +10,7 @@ import { getProjectNameFromUri, getProjectType } from "../utils/jdt";
 import { JavaRuntimeData, JavaRuntimeEntry, ProjectRuntimeEntry } from "./types";
 import { sourceLevelDisplayName } from "./utils/misc";
 import { getRequiredJdkVersion, getToolingRuntimeInfo } from "./utils/upstreamApi";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
 let javaRuntimeView: vscode.WebviewPanel | undefined;
 let javaHomes: IJavaRuntime[];
@@ -156,9 +156,9 @@ async function initializeJavaRuntimeView(context: vscode.ExtensionContext, webvi
   }
 
   let classpathListener: vscode.Disposable | undefined;
-  const javaExt = getInternalExtension("redhat.java");
-  if (javaExt?.isActive && javaExt.exports?.onDidClasspathUpdate) {
-    const onDidClasspathUpdate: vscode.Event<vscode.Uri> = javaExt.exports.onDidClasspathUpdate;
+  const javaExt = getService('language');
+  if (javaExt?.active && javaExt.api?.onDidClasspathUpdate) {
+    const onDidClasspathUpdate: vscode.Event<vscode.Uri> = javaExt.api.onDidClasspathUpdate;
     classpathListener = onDidClasspathUpdate(() => {
       void refreshRuntimes();
     });
@@ -278,8 +278,8 @@ async function addProjectRuntime(result: ProjectRuntimeResult, rootPath: string,
 
 async function getProjectRuntimesFromPM(): Promise<ProjectRuntimeResult> {
   const result: ProjectRuntimeResult = { entries: [], errors: [] };
-  const projectManagerExt = getInternalExtension("vscjava.vscode-java-dependency");
-  if (vscode.workspace.workspaceFolders && projectManagerExt && projectManagerExt.isActive) {
+  const projectManagerExt = getService('project');
+  if (vscode.workspace.workspaceFolders && projectManagerExt.active) {
     for (const wf of vscode.workspace.workspaceFolders) {
       const folderUri = wf.uri.toString();
       try {
@@ -299,8 +299,8 @@ async function getProjectRuntimesFromPM(): Promise<ProjectRuntimeResult> {
 
 async function getProjectRuntimesFromLS(): Promise<ProjectRuntimeResult> {
   const result: ProjectRuntimeResult = { entries: [], errors: [] };
-  const javaExt = getInternalExtension("redhat.java");
-  if (javaExt && javaExt.isActive) {
+  const javaExt = getService('language');
+  if (javaExt.active) {
     try {
       const projects = await vscode.commands.executeCommand<string[]>(
         "java.execute.workspaceCommand", "java.project.getAll"
@@ -316,15 +316,15 @@ async function getProjectRuntimesFromLS(): Promise<ProjectRuntimeResult> {
 }
 
 async function getRuntimeSpec(projectRootUri: string) {
-  const javaExt = getInternalExtension("redhat.java");
-  if (!javaExt?.isActive || typeof javaExt.exports?.getProjectSettings !== "function") {
-    throw new RuntimeInventoryError("Project settings are not available from redhat.java.",
-      vscode.l10n.t("Project settings are not available from redhat.java."));
+  const javaExt = getService('language');
+  if (!javaExt?.active || typeof javaExt.api?.getProjectSettings !== "function") {
+    throw new RuntimeInventoryError("Project settings are not available from the Java OneShot language service.",
+      vscode.l10n.t("Project settings are not available from the Java OneShot language service."));
   }
   const NATURE_IDS = "org.eclipse.jdt.ls.core.natureIds";
   const SOURCE_LEVEL_KEY = "org.eclipse.jdt.core.compiler.source";
   const VM_INSTALL_PATH = "org.eclipse.jdt.ls.core.vm.location";
-  const settings: Record<string, unknown> | undefined = await javaExt.exports.getProjectSettings(
+  const settings: Record<string, unknown> | undefined = await javaExt.api.getProjectSettings(
     projectRootUri, [NATURE_IDS, SOURCE_LEVEL_KEY, VM_INSTALL_PATH]
   );
   const natureIds = settings?.[NATURE_IDS];

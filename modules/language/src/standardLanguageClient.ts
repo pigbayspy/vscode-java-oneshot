@@ -19,7 +19,6 @@ import { markdownPreviewProvider } from "./markdownPreviewProvider";
 import * as pasteAction from './pasteAction';
 import { registerPasteEventHandler } from './pasteEventHandler';
 import { collectBuildFilePattern, getJavaExtensions, onExtensionChange } from "./plugin";
-import { getInternalExtension } from '../../shared/internalApi';
 import { pomCodeActionMetadata, PomCodeActionProvider } from "./pom/pomCodeActionProvider";
 import { ActionableNotification, BuildProjectParams, BuildProjectRequest, CompileWorkspaceRequest, CompileWorkspaceStatus, EventNotification, EventType, ExecuteClientCommandRequest, FeatureStatus, FindLinks, GradleCompatibilityInfo, LinkLocation, ProgressKind, ProgressNotification, ServerNotification, SourceAttachmentAttribute, SourceAttachmentRequest, SourceAttachmentResult, SourceInvalidatedEvent, StatusNotification, UpgradeGradleWrapperInfo } from "./protocol";
 import * as refactorAction from './refactorAction';
@@ -869,9 +868,7 @@ async function showImportFinishNotification(context: ExtensionContext) {
 				return;
 			}
 
-			if (getInternalExtension("vscjava.vscode-java-dependency")) {
-				options.unshift("View projects");
-			}
+			options.unshift("View projects");
 
 			choice = await window.showInformationMessage("Projects are imported into workspace.", ...options);
 		}

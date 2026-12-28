@@ -10,9 +10,9 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 
 ## 目录结构
 
-- `src/extension.ts`：唯一扩展入口，先激活语言模块，再并行激活其余模块，并统一按定义的反向顺序停用。
-- `src/moduleRegistry.ts`：准备模块记录、解析或拒绝激活 Promise、维护 API 与生命周期状态。
-- `modules/shared/internalApi.js`：打入各 Webpack bundle 的轻量兼容层；通过 `globalThis` 上的 `Symbol.for('java-oneshot.module-registry.v1')` 共享注册表。
+- `src/extension.ts`：唯一扩展入口，先激活语言服务，再并行激活其余服务，并统一按定义的反向顺序停用。所有服务共享真实的 `local.java-oneshot` 扩展身份。
+- `src/serviceRegistry.ts`：准备服务记录、解析或拒绝就绪 Promise、维护 API 与生命周期状态。
+- `modules/shared/services.js`：打入各 Webpack bundle 的轻量服务访问器；通过 `globalThis` 上的 `Symbol.for('java-oneshot.service-registry.v1')` 共享注册表。
 - `modules/language`：Red Hat Java 语言支持与内置 JDT LS。
 - `modules/project`：Java 项目资源管理器。
 - `modules/maven`：Maven 项目、目标和 archetype。
@@ -29,26 +29,28 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 
 十个可执行模块保留各自的 `package-lock.json`、TypeScript 和 Webpack/esbuild 配置。不要直接用一个根 `node_modules` 假设替换模块锁文件。`spring-help` 没有可执行入口，也不需要安装 npm 依赖。
 
-## 内部 API 规则
+## 内部服务规则
 
-原扩展 ID 在兼容层中只是内部模块键，不表示外部依赖：
+内置能力使用服务名寻址，不再使用原扩展 ID 或模拟 VS Code `Extension` 对象：
 
-| 模块 | 内部兼容 ID |
+| 服务 | 服务名 |
 | --- | --- |
-| language | `redhat.java` |
-| project | `vscjava.vscode-java-dependency` |
-| maven | `vscjava.vscode-maven` |
-| gradle | `vscjava.vscode-gradle` |
-| debug | `vscjava.vscode-java-debug` |
-| test | `vscjava.vscode-java-test` |
-| help | `vscjava.vscode-java-pack` |
-| spring | `vmware.vscode-spring-boot` |
-| spring-initializr | `vscjava.vscode-spring-initializr` |
-| spring-dashboard | `vscjava.vscode-spring-boot-dashboard` |
+| Java 语言支持 | `language` |
+| 项目管理 | `project` |
+| Maven | `maven` |
+| Gradle | `gradle` |
+| 调试 | `debug` |
+| 测试 | `test` |
+| 配置与帮助 | `help` |
+| Spring Boot Tools | `spring` |
+| Spring Initializr | `spring-initializr` |
+| Spring Boot Dashboard | `spring-dashboard` |
 
-内置模块之间必须使用 `modules/shared/internalApi.js` 的 `getInternalExtension()`，不得恢复为 `vscode.extensions.getExtension()`。兼容对象保留原模块需要的 `activate()`、`exports`、`isActive`、`packageJSON`、`extensionPath` 和 `extensionUri`。
+内置服务之间必须使用 `modules/shared/services.js` 的 `getService(name)`，不得恢复为 `vscode.extensions.getExtension()`。服务句柄提供 `name`、`rootPath`、`manifest`、`ready`、`active` 和 `api`：等待激活使用 `await getService(name).ready`，读取同步状态使用 `active` 与 `api`，模块资源根目录使用 `rootPath`。
 
-`prepareModules()` 在激活任何模块前创建全部记录，因此其他模块可以等待语言模块的激活 Promise。语言模块首先激活，其余九个独立模块随后并行启动；主入口在模块激活完成后解析对应 Promise，失败时拒绝 Promise，同时继续隔离其他模块的激活失败。Dashboard 最后定义，因此在反向停用时最先处理。
+`prepareServices()` 在激活任何服务前创建全部记录，因此服务之间可以等待就绪 Promise。语言服务首先激活，其余九个独立服务随后并行启动；主入口在服务激活完成后解析对应 Promise，失败时拒绝 Promise，同时继续隔离其他服务的激活失败。Dashboard 最后定义，因此在反向停用时最先处理。
+
+每个服务只覆盖 `ExtensionContext` 的资源路径与 `asAbsolutePath()`，`context.extension` 始终继承根扩展的真实身份。需要服务自身清单时通过服务句柄读取，不要再构造或查找原扩展。十个前端 bundle 是构建边界，不是十个逻辑 VS Code 扩展。
 
 内部 `javaExtensions` 必须来自根清单中实际收集的 `modules/<name>/server/` 路径。`scripts/build-native.mjs` 按磁盘上的真实 JAR 维护该列表，它是唯一来源；各上游模块原始清单可能包含构建目录或旧版本文件名，合并器不得读取或重写这些路径。
 
@@ -128,7 +130,7 @@ npm run package:vsix
 ## 修改与验收要求
 
 1. 修改前先检查 `git status`，不要覆盖或提交用户未要求的改动，也不要修改工作区中的原始上游仓库。
-2. 根入口或共享兼容层改动后运行 `npm run test:internal` 和完整 `npm run compile`。
+2. 根入口或共享服务访问器改动后运行 `npm run test:internal` 和完整 `npm run compile`。
 3. 模块改动至少构建对应模块；交付前执行完整编译、`npm run lint`、`npm run validate:build` 和 `git diff --check`。
 4. 原生文件或清单变化后执行 `npm run validate:native`，并检查 VSIX 内 39 个 `javaExtensions` 路径全部存在，同时核对 Spring Boot LS 解包目录和 Dashboard JAR。
 5. VSIX 不提交到 Git。不得把嵌套 `node_modules`、`commons-vscode` 源码、源码缓存或重复 JUnit core/runtime JAR 打入安装包。

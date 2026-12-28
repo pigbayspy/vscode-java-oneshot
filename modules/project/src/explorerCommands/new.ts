@@ -4,16 +4,15 @@
 import * as fse from "fs-extra";
 import { userInfo } from "os";
 import * as path from "path";
-import { commands, Extension, languages, Position, QuickPickItem, QuickPickItemKind, SnippetString, TextEditor, Uri,
+import { commands, languages, Position, QuickPickItem, QuickPickItemKind, SnippetString, TextEditor, Uri,
     window, workspace, WorkspaceEdit, WorkspaceFolder } from "vscode";
 import { Commands, PrimaryTypeNode } from "../../extension.bundle";
-import { ExtensionName } from "../constants";
 import { NodeKind } from "../java/nodeData";
 import { DataNode } from "../views/dataNode";
 import { resourceRoots } from "../views/packageRootNode";
 import { checkJavaQualifiedName } from "./utility";
 import { sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
 // tslint:disable no-var-requires
 const stringInterpolate = require("fmtr");
@@ -300,21 +299,11 @@ async function newUntitledJavaFile(): Promise<void> {
 }
 
 function isLanguageServerReady(): boolean {
-    const javaLanguageSupport: Extension<any> | undefined = getInternalExtension(ExtensionName.JAVA_LANGUAGE_SUPPORT);
-    if (!javaLanguageSupport || !javaLanguageSupport.isActive) {
-        return false;
-    }
-
-    const extensionApi: any = javaLanguageSupport.exports;
-    if (!extensionApi) {
-        return false;
-    }
-
-    if (extensionApi.serverMode !== "Standard" || extensionApi.status !== "Started") {
-        return false;
-    }
-
-    return true;
+    const languageService = getService('language');
+    const languageApi: any = languageService.api;
+    return languageService.active
+        && languageApi?.serverMode === "Standard"
+        && languageApi.status === "Started";
 }
 
 async function inferPackageFsPath(): Promise<string> {

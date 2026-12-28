@@ -6,13 +6,7 @@ import { TaskArgs } from "../stores/types";
 import { GradleTaskDefinition } from ".";
 import { GradleRunnerTerminal } from "../terminal";
 import { logger } from "../logger";
-import {
-    getJavaLanguageSupportExtension,
-    getJavaDebuggerExtension,
-    JAVA_LANGUAGE_EXTENSION_ID,
-    JAVA_DEBUGGER_EXTENSION_ID,
-    isJavaLanguageSupportExtensionActivated,
-} from "../util/compat";
+import { getService } from "../../../shared/services";
 import { getTaskArgs } from "../util/input";
 import { COMMAND_RENDER_TASK } from "../commands";
 import { RootProject } from "../rootProject/RootProject";
@@ -326,21 +320,12 @@ export async function runTask(
         return;
     }
     if (debug) {
-        const INSTALL_EXTENSIONS = "Install Missing Extensions";
-        if (!getJavaLanguageSupportExtension() || !getJavaDebuggerExtension()) {
-            const input = await vscode.window.showErrorMessage(
-                "The Java Language Support & Debugger extensions are required for debugging.",
-                INSTALL_EXTENSIONS
+        try {
+            await Promise.all([getService('language').ready, getService('debug').ready]);
+        } catch {
+            await vscode.window.showErrorMessage(
+                "The Java OneShot language or debug service is unavailable. Check the Java OneShot output for activation errors."
             );
-            if (input === INSTALL_EXTENSIONS) {
-                await vscode.commands.executeCommand("workbench.extensions.action.showExtensionsWithIds", [
-                    JAVA_LANGUAGE_EXTENSION_ID,
-                    JAVA_DEBUGGER_EXTENSION_ID,
-                ]);
-            }
-            return;
-        } else if (!isJavaLanguageSupportExtensionActivated()) {
-            await vscode.window.showErrorMessage("The Java Language Support extension is not activated.");
             return;
         }
     }

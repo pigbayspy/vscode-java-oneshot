@@ -1,11 +1,10 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT license.
 
-import * as compareVersions from "compare-versions";
 import * as _ from "lodash";
 import * as path from "path";
 import * as vscode from "vscode";
-import { getInternalExtension } from "../../shared/internalApi";
+import { getService } from "../../shared/services";
 import { dispose as disposeTelemetryWrapper, initializeFromJsonFile, instrumentOperation,
     instrumentOperationAsVsCodeCommand, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
 import * as commands from "./commands";
@@ -121,8 +120,11 @@ async function registerLanguageModelToolsWhenReady(context: vscode.ExtensionCont
         return;
     }
 
-    const javaExt = getInternalExtension("redhat.java");
-    if (!javaExt) {
+    let javaExt;
+    try {
+        javaExt = getService('language');
+        await javaExt.ready;
+    } catch {
         return;
     }
 
@@ -144,7 +146,7 @@ async function registerLanguageModelToolsWhenReady(context: vscode.ExtensionCont
         } | undefined;
         const contrib = pkg?.contributes ?? {};
         recordChatActivation({
-            javaLSReadyAtActivation: !!javaExt.isActive,
+            javaLSReadyAtActivation: !!javaExt.active,
             lmtCount: contrib.languageModelTools?.length ?? 0,
             chatSkillsCount: contrib.chatSkills?.length ?? 0,
             chatInstructionsCount: contrib.chatInstructions?.length ?? 0,
@@ -156,7 +158,7 @@ async function registerLanguageModelToolsWhenReady(context: vscode.ExtensionCont
 }
 
 function subscribeToJavaExtensionEvents(context: vscode.ExtensionContext): void {
-    context.subscriptions.push(utility.onDidActivateJavaExtension((api: {
+    context.subscriptions.push(utility.onDidActivateJavaLanguageService((api: {
         onDidSourceInvalidate?: vscode.Event<{ affectedRootPaths?: string[] }>;
     } | undefined) => {
         const subscription = api?.onDidSourceInvalidate?.((event) => {
@@ -384,8 +386,8 @@ async function runJavaFile(uri: vscode.Uri, noDebug: boolean) {
             return;
         }
 
-        if (ex instanceof utility.JavaExtensionNotEnabledError) {
-            utility.guideToInstallJavaExtension();
+        if (ex instanceof utility.JavaLanguageServiceUnavailableError) {
+            await utility.showJavaLanguageServiceError();
             return;
         }
 
@@ -405,14 +407,6 @@ async function canDelegateToJavaTestRunner(uri: vscode.Uri): Promise<boolean> {
 function launchTesting(uri: vscode.Uri, noDebug: boolean, progressReporter: IProgressReporter) {
     const command: string = noDebug ? "java.test.editor.run" : "java.test.editor.debug";
     vscode.commands.executeCommand(command, uri, progressReporter);
-    if (compareVersions.compare(getTestExtensionVersion(), "0.26.1", "<=")) {
-        throw new utility.OperationCancelledError("");
-    }
-}
-
-function getTestExtensionVersion(): string {
-    const extension: vscode.Extension<any> | undefined = getInternalExtension("vscjava.vscode-java-test");
-    return extension?.packageJSON.version || "0.0.0";
 }
 
 async function launchMain(mainMethods: IMainClassOption[], uri: vscode.Uri, noDebug: boolean, progressReporter: IProgressReporter,

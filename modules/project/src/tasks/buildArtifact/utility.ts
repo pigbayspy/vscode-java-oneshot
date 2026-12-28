@@ -3,7 +3,7 @@
 
 import { EOL, platform } from "os";
 import { posix, win32 } from "path";
-import { commands, Extension, QuickInputButtons, QuickPick, QuickPickItem, Uri, window } from "vscode";
+import { commands, QuickInputButtons, QuickPick, QuickPickItem, Uri, window } from "vscode";
 import { sendOperationError } from "vscode-extension-telemetry-wrapper";
 import { Commands } from "../../commands";
 import { GenerateJarExecutor } from "./GenerateJarExecutor";
@@ -11,7 +11,7 @@ import { IExportJarStepExecutor } from "./IExportJarStepExecutor";
 import { IStepMetadata } from "./IStepMetadata";
 import { ResolveJavaProjectExecutor } from "./ResolveJavaProjectExecutor";
 import { ResolveMainClassExecutor } from "./ResolveMainClassExecutor";
-import { getInternalExtension } from "../../../../shared/internalApi";
+import { getService } from "../../../../shared/services";
 
 export enum ExportJarStep {
     ResolveJavaProject = "Resolve Java Project",
@@ -138,15 +138,11 @@ export function toWinPath(inputPath: string): string {
 }
 
 export async function getExtensionApi(): Promise<any> {
-    const extension: Extension<any> | undefined = getInternalExtension("redhat.java");
-    if (extension === undefined) {
-        throw new Error("Language Support for Java(TM) by Red Hat isn't running, the export process will be aborted.");
+    const languageApi: any = await getService('language').ready;
+    if (languageApi.getClasspaths === undefined) {
+        throw new Error("The Java OneShot language service does not provide classpath data; the export process will be aborted.");
     }
-    const extensionApi: any = await extension.activate();
-    if (extensionApi.getClasspaths === undefined) {
-        throw new Error("Export jar is not supported in the current version of language server, please check and update your Language Support for Java(TM) by Red Hat.");
-    }
-    return extensionApi;
+    return languageApi;
 }
 
 export function revealTerminal(terminalName: string) {

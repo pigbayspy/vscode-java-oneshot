@@ -4,7 +4,7 @@
 import { default as getPort } from "get-port";
 import * as net from "net";
 import * as vscode from "vscode";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 import { createUuid } from "vscode-extension-telemetry-wrapper";
 import { PluginGoal } from "../explorer/model/PluginGoal";
 import { Settings } from "../Settings";
@@ -25,8 +25,12 @@ export interface IDebugOptions {
 }
 
 export async function debugCommand(options: IDebugOptions): Promise<void> {
-    if (!isJavaDebuggerEnabled()) {
-        await guideToInstallJavaDebugger();
+    try {
+        await getService('debug').ready;
+    } catch {
+        await vscode.window.showErrorMessage(
+            "The Java OneShot debug service is unavailable. Check the Java OneShot output for activation errors.",
+        );
         return;
     }
     await debug(options);
@@ -72,19 +76,6 @@ async function debug({ command, pomfile, projectName }: IDebugOptions): Promise<
         }
         elapsed += interval;
     }, interval);
-}
-
-function isJavaDebuggerEnabled(): boolean {
-    const javaDebuggerExtension: vscode.Extension<any> | undefined = getInternalExtension("vscjava.vscode-java-debug");
-    return javaDebuggerExtension !== undefined;
-}
-
-async function guideToInstallJavaDebugger(): Promise<void> {
-    const BUTTON_CONFIRM = "View Details";
-    const choice: string | undefined = await vscode.window.showInformationMessage("Debugger for Java is required for debugging, please install and enable it.", BUTTON_CONFIRM);
-    if (choice === BUTTON_CONFIRM) {
-        vscode.commands.executeCommand("vscode.open", vscode.Uri.parse("vscode:extension/vscjava.vscode-java-debug"));
-    }
 }
 
 async function isPortTaken(port: number): Promise<boolean> {

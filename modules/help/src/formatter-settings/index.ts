@@ -2,11 +2,10 @@
 // Licensed under the MIT license.
 
 import { escapeHtml, webviewLanguage, localizationBootstrap } from "../l10n/host";
-import { compareVersions } from "compare-versions";
 import * as fse from "fs-extra";
 import * as path from "path";
 import * as vscode from "vscode";
-import { instrumentOperation, sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
+import { instrumentOperation, sendInfo } from "vscode-extension-telemetry-wrapper";
 import { XMLSerializer } from "@xmldom/xmldom";
 import { getNonce } from "../utils";
 import { Example, getSupportedVSCodeSettings, JavaConstants, SupportedSettings, VSCodeSettings } from "./FormatterConstants";
@@ -14,7 +13,7 @@ import { FormatterConverter } from "./FormatterConverter";
 import { remoteProfileProvider, RemoteProfileProvider } from "./RemoteProfileProvider";
 import { DOMElement, ExampleKind, ProfileContent } from "./types";
 import { addDefaultProfile, downloadFile, getAbsoluteTargetPath, getProfilePath, getVSCodeSetting, isRemote, openFormatterSettings, parseProfile } from "./utils";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 export class JavaFormatterSettingsEditorProvider implements vscode.CustomTextEditorProvider {
 
     public static readonly viewType = "java.formatterSettingsEditor";
@@ -184,23 +183,7 @@ export class JavaFormatterSettingsEditorProvider implements vscode.CustomTextEdi
         if (this.checkedRequirement) {
             return true;
         }
-        const javaExt = getInternalExtension("redhat.java");
-        if (!javaExt) {
-            vscode.window.showErrorMessage(vscode.l10n.t("The extension 'redhat.java' is not installed. Please install it and run this command again."));
-            const err: Error = new Error("The extension 'redhat.java' is not installed.");
-            setUserError(err);
-            sendError(err);
-            return false;
-        }
-        const javaExtVersion: string = javaExt.packageJSON.version;
-        if (compareVersions(javaExtVersion, JavaConstants.MINIMUM_JAVA_EXTENSION_VERSION) < 0) {
-            vscode.window.showErrorMessage(vscode.l10n.t("The extension version of 'redhat.java' is too stale. Please install at least {0} and run this command again.", JavaConstants.MINIMUM_JAVA_EXTENSION_VERSION));
-            const err: Error = new Error(`The extension version of 'redhat.java' (${javaExtVersion}) is too stale.`);
-            setUserError(err);
-            sendError(err);
-            return false;
-        }
-        await javaExt.activate();
+        await getService('language').ready;
         this.checkedRequirement = true;
         return true;
     }

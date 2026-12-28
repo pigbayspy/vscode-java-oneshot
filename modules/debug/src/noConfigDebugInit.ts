@@ -6,7 +6,7 @@ import * as path from 'path';
 import * as vscode from 'vscode';
 
 import { sendInfo, sendError } from "vscode-extension-telemetry-wrapper";
-import { onDidActivateJavaExtension } from "./utility";
+import { onDidActivateJavaLanguageService } from "./utility";
 import { buildNoConfigPathAppendValue } from "./pathUtil";
 import { applyAppendIfChanged, applyReplaceIfChanged } from "./envVarSync";
 
@@ -280,7 +280,7 @@ export async function registerNoConfigDebug(
         sendError(error);
     }
     applyAppendIfChanged(collection, 'PATH', buildNoConfigPathAppendValue(noConfigScriptsDir));
-    const javaExecutableSync = onDidActivateJavaExtension((api: { javaRequirement?: { java_home?: string } } | undefined) => {
+    const javaExecutableSync = onDidActivateJavaLanguageService((api: { javaRequirement?: { java_home?: string } } | undefined) => {
         const javaHome = api?.javaRequirement?.java_home;
         if (javaHome) {
             applyReplaceIfChanged(collection, "VSCODE_JAVA_EXEC", path.join(javaHome, "bin", "java"));

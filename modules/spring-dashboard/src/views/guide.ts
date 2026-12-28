@@ -5,7 +5,7 @@ import * as vscode from "vscode";
 import { instrumentOperationAsVsCodeCommand } from "vscode-extension-telemetry-wrapper";
 import { BootApp } from "../BootApp";
 import { sleep } from "../utils";
-import { getInternalExtension } from "../../../shared/internalApi";
+import { getService } from "../../../shared/services";
 
 const RELOAD_PROJECT_COMMAND = "java.projectConfiguration.update";
 
@@ -27,8 +27,8 @@ export function init(context: vscode.ExtensionContext) {
             }
         }),
         instrumentOperationAsVsCodeCommand("spring.enableActuator", async (app: BootApp) => {
-            const mavenExt = getInternalExtension("vscjava.vscode-maven");
-            if (mavenExt?.isActive) {
+            const mavenExt = getService('maven');
+            if (mavenExt.active) {
                 const pomUri = vscode.Uri.joinPath(vscode.Uri.parse(app.path), "/pom.xml");
                 try {
                     await vscode.workspace.fs.readFile(pomUri);

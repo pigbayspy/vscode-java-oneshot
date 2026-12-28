@@ -3,8 +3,8 @@
 // No-op replacement for `vscode-extension-telemetry-wrapper`.
 // Each module's Webpack config aliases the package to this file, so telemetry is
 // never initialized or sent while the upstream module sources stay untouched.
-// The API surface mirrors the wrapper; see modules/shared/internalApi.js for the
-// other bundle-level shim.
+// The API surface mirrors the wrapper; see modules/shared/services.js for the
+// service accessor shared by the frontend bundles.
 const crypto = require('crypto');
 
 function createUuid() {

@@ -6,11 +6,10 @@ import { sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wr
 import { Type } from "./javaLogger";
 import { IMainClassOption, resolveMainClass } from "./languageServerPlugin";
 import { IProgressReporter } from "./progressAPI";
-import { getInternalExtension } from "../../shared/internalApi";
+import { getService, ServiceHandle } from "../../shared/services";
 
 const TROUBLESHOOTING_LINK = "https://github.com/Microsoft/vscode-java-debug/blob/master/Troubleshooting.md";
 const LEARN_MORE = "Learn More";
-const JAVA_EXTENSION_ID = "redhat.java";
 
 export class UserError extends Error {
     public context: ITroubleshootingMessage;
@@ -22,7 +21,7 @@ export class UserError extends Error {
     }
 }
 
-export class JavaExtensionNotEnabledError extends Error {
+export class JavaLanguageServiceUnavailableError extends Error {
     constructor(message: string) {
         super(message);
         setUserError(this);
@@ -113,25 +112,10 @@ export function openTroubleshootingPage(message: string, anchor?: string) {
     });
 }
 
-export async function guideToInstallJavaExtension() {
-    const MESSAGE = "Language Support for Java is required. Please install and enable it.";
-    const INSTALL = "Install";
-    const choice = await vscode.window.showWarningMessage(MESSAGE, INSTALL);
-    if (choice === INSTALL) {
-        await installJavaExtension();
-    }
-}
-
-async function installJavaExtension() {
-    await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification }, async (p) => {
-        p.report({ message: "Installing Language Support for Java ..." });
-        await vscode.commands.executeCommand("workbench.extensions.installExtension", JAVA_EXTENSION_ID);
-    });
-    const RELOAD = "Reload Window";
-    const choice = await vscode.window.showInformationMessage("Please reload window to activate Language Support for Java.", RELOAD);
-    if (choice === RELOAD) {
-        await vscode.commands.executeCommand("workbench.action.reloadWindow");
-    }
+export async function showJavaLanguageServiceError(): Promise<void> {
+    await vscode.window.showErrorMessage(
+        "The Java OneShot language service is unavailable. Check the Java OneShot output for activation errors.",
+    );
 }
 
 export function convertErrorToMessage(err: Error): ILoggingMessage {
@@ -164,7 +148,7 @@ function formatErrorProperties(ex: any): any {
 }
 
 export async function getJavaHome(): Promise<string> {
-    const extensionApi = await getJavaExtensionAPI();
+    const extensionApi = await getJavaLanguageServiceAPI();
     if (extensionApi && extensionApi.javaRequirement) {
         return extensionApi.javaRequirement.java_home;
     }
@@ -172,36 +156,31 @@ export async function getJavaHome(): Promise<string> {
     return "";
 }
 
-export function getJavaExtensionAPI(progressReporter?: IProgressReporter): Thenable<any> {
-    const extension = getInternalExtension(JAVA_EXTENSION_ID);
-    if (!extension) {
-        throw new JavaExtensionNotEnabledError("VS Code Java Extension is not enabled.");
-    }
-
+export function getJavaLanguageServiceAPI(progressReporter?: IProgressReporter): Thenable<any> {
+    const service = getService('language');
     const token = progressReporter?.getCancellationToken();
     if (token?.isCancellationRequested) {
         return Promise.resolve(undefined);
     }
 
-    const activation = extension.activate();
     if (!token) {
-        return activation;
+        return service.ready;
     }
 
     let listener: vscode.Disposable | undefined;
     return Promise.race([
-        activation,
+        service.ready,
         new Promise<undefined>((resolve) => {
             listener = token.onCancellationRequested(() => resolve(undefined));
         }),
     ]).finally(() => listener?.dispose());
 }
 
-export function getJavaExtension(): vscode.Extension<any> | undefined {
-    return getInternalExtension(JAVA_EXTENSION_ID);
+export function getJavaLanguageService(): ServiceHandle<any> {
+    return getService('language');
 }
 
-export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscode.Disposable {
+export function onDidActivateJavaLanguageService<T>(listener: (api: T) => void): vscode.Disposable {
     let disposed = false;
     let timer: NodeJS.Timeout | undefined;
     const update = (): boolean => {
@@ -209,11 +188,11 @@ export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscod
             return true;
         }
         try {
-            const extension = getInternalExtension<T>(JAVA_EXTENSION_ID);
-            if (!extension?.isActive) {
+            const service = getService<T>('language');
+            if (!service.active || !service.api) {
                 return false;
             }
-            listener(extension.exports);
+            listener(service.api);
         } catch {
             sendError({
                 name: "JavaExtensionError",
@@ -239,16 +218,6 @@ export function onDidActivateJavaExtension<T>(listener: (api: T) => void): vscod
             clearInterval(timer);
         }
     });
-}
-
-export function isJavaExtEnabled(): boolean {
-    const javaExt = getInternalExtension(JAVA_EXTENSION_ID);
-    return !!javaExt;
-}
-
-export function isJavaExtActivated(): boolean {
-    const javaExt = getInternalExtension(JAVA_EXTENSION_ID);
-    return !!javaExt && javaExt.isActive;
 }
 
 export function isGitBash(isIntegratedTerminal: boolean): boolean {
@@ -280,7 +249,7 @@ export async function waitForStandardMode(progressReporter: IProgressReporter): 
         progressReporter.report(importMessage);
     }
 
-    const api = await getJavaExtensionAPI(progressReporter);
+    const api = await getJavaLanguageServiceAPI(progressReporter);
     if (!api) {
         return false;
     }
@@ -345,16 +314,12 @@ export async function searchMainMethodsWithProgress(uri?: vscode.Uri): Promise<I
 }
 
 async function isImportingProjects(): Promise<boolean> {
-    const extension = getInternalExtension(JAVA_EXTENSION_ID);
-    if (!extension) {
-        return false;
-    }
-
+    const service = getService('language');
     const serverMode = getJavaServerMode();
     if (serverMode === ServerMode.STANDARD || serverMode === ServerMode.HYBRID) {
         const allCommands = await vscode.commands.getCommands();
-        return (!extension.isActive && allCommands.includes("java.show.server.task.status"))
-            || (extension.isActive && extension.exports?.serverMode === ServerMode.HYBRID);
+        return (!service.active && allCommands.includes("java.show.server.task.status"))
+            || (service.active && service.api?.serverMode === ServerMode.HYBRID);
     }
 
     return false;

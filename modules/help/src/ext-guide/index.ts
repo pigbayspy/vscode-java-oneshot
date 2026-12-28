@@ -127,47 +127,6 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
                           <tr>
                             <td>
                               <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="redhat.java" id="chk.redhat.java">
-                                <label class="form-check-label" for="chk.redhat.java">${escapeHtml(vscode.l10n.t("Language Support for Java by Red Hat"))}</label>
-
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="vscjava.vscode-java-debug" id="chk.vscjava.vscode-java-debug">
-                                <label class="form-check-label" for="chk.vscjava.vscode-java-debug">${escapeHtml(vscode.l10n.t("Debugger for Java"))}</label>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="vscjava.vscode-java-dependency" id="chk.vscjava.vscode-java-dependency">
-                                <label class="form-check-label" for="chk.vscjava.vscode-java-dependency">${escapeHtml(vscode.l10n.t("Project Manager for Java"))}</label>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="vscjava.vscode-java-test" id="chk.vscjava.vscode-java-test">
-                                <label class="form-check-label" for="chk.vscjava.vscode-java-test">${escapeHtml(vscode.l10n.t("Test Runner for Java"))}</label>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="vscjava.vscode-maven" id="chk.vscjava.vscode-maven">
-                                <label class="form-check-label" for="chk.vscjava.vscode-maven">${escapeHtml(vscode.l10n.t("Maven for Java"))}</label>
-                              </div>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td>
-                              <div class="form-check">
                                 <input class="form-check-input" type="checkbox" value="sonarsource.sonarlint-vscode" id="chk.sonarsource.sonarlint-vscode">
                                 <label class="form-check-label" for="chk.sonarsource.sonarlint-vscode">${escapeHtml(vscode.l10n.t("SonarLint"))}</label>
                               </div>
@@ -181,14 +140,6 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
                     <div class="tab-pane fade" id="panel-frameworks" role="tabpanel" aria-labelledby="tab-frameworks">
                       <table class="table table-borderless table-hover table-sm">
                         <tbody>
-                          <tr>
-                            <td>
-                              <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="vmware.vscode-boot-dev-pack" id="chk.vmware.vscode-boot-dev-pack">
-                                <label class="form-check-label" for="chk.vmware.vscode-boot-dev-pack">${escapeHtml(vscode.l10n.t("Spring Boot Extension Pack"))}</label>
-                              </div>
-                            </td>
-                          </tr>
                           <tr>
                             <td>
                               <div class="form-check">
@@ -252,13 +203,7 @@ function getHtmlForWebview(webviewPanel: vscode.WebviewPanel, scriptPath: string
                   </div>
                 </div>
                 <div class="col-4">
-                  <p class="d-none" ext="redhat.java">${escapeHtml(vscode.l10n.t("Java Linting, Intellisense, formatting, refactoring, Maven/Gradle support and more."))}</p>
-                  <p class="d-none" ext="vscjava.vscode-java-debug">${escapeHtml(vscode.l10n.t("Debug Java applications."))}</p>
-                  <p class="d-none" ext="vscjava.vscode-java-dependency">${escapeHtml(vscode.l10n.t("Manage Java projects, dependencies, and generate packages."))}</p>
-                  <p class="d-none" ext="vscjava.vscode-java-test">${escapeHtml(vscode.l10n.t("Run and debug JUnit & TestNG test cases."))}</p>
-                  <p class="d-none" ext="vscjava.vscode-maven">${escapeHtml(vscode.l10n.t("Manage Maven projects, work with goals & dependencies, generate projects from archetypes."))}</p>
                   <p class="d-none" ext="sonarsource.sonarlint-vscode">${escapeHtml(vscode.l10n.t("Detect and fix quality issues as you write code."))}</p>
-                  <p class="d-none" ext="pivotal.vscode-boot-dev-pack">${escapeHtml(vscode.l10n.t("Spring Boot-specific support for \".java\" files. As well as validation and content assist for Spring Boot \"application.properties\", \"application.yml\" properties files."))}</p>
                   <p class="d-none" ext="microprofile-community.vscode-microprofile-pack">${escapeHtml(vscode.l10n.t("A collection of extensions to develop Java microservices with Eclipse MicroProfile"))}</p>
                   <p class="d-none" ext="redhat.vscode-quarkus">${escapeHtml(vscode.l10n.t("Quarkus Tools for Visual Studio Code."))}</p>
                   <p class="d-none" ext="redhat.vscode-community-server-connector">${escapeHtml(vscode.l10n.t("Manage and publish to servers and runtimes like Tomcat, Apache Felix, and Karaf."))}</p>

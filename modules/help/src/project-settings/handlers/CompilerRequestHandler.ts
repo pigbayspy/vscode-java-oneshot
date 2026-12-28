@@ -2,8 +2,8 @@
 // Licensed under the MIT license.
 
 import * as vscode from "vscode";
-import { instrumentOperation, sendError, sendInfo, setUserError } from "vscode-extension-telemetry-wrapper";
-import { getInternalExtension } from "../../../../shared/internalApi";
+import { instrumentOperation, sendInfo } from "vscode-extension-telemetry-wrapper";
+import { getService } from "../../../../shared/services";
 
 const ADD_VARIABlLE_ATTRIBUTE = "org.eclipse.jdt.core.compiler.debug.localVariable";
 const ADD_LINE_NUMBER_ATTRIBUTE = "org.eclipse.jdt.core.compiler.debug.lineNumber";
@@ -124,15 +124,7 @@ export class CompilerRequestHandler implements vscode.Disposable {
      * Get the java runtime definitions from the java extension manifest.
      */
     private getRuntimeDefinition() {
-        const packageJson = getInternalExtension("redhat.java")?.packageJSON;
-        if (!packageJson) {
-            const errorString = "The required extension 'redhat.java' is not installed.";
-            vscode.window.showErrorMessage(vscode.l10n.t("The required extension 'redhat.java' is not installed."));
-            const err: Error = new Error(errorString);
-            setUserError(err);
-            sendError(err);
-            return;
-        }
+        const packageJson = getService('language').manifest;
 
         // contributes.configuration can either be a single object,
         // representing a single category of settings, or an array

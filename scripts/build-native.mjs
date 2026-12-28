@@ -36,7 +36,7 @@ const env = {
   JAVA_HOME: javaHome,
   PATH: `${path.join(javaHome, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
   GRADLE_USER_HOME: gradleHome,
-  MAVEN_USER_HOME: path.join(root, '.cache', 'maven'),
+  MAVEN_USER_HOME: mavenRepo,
   MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -DentityExpansionLimit=0`,
 };
 
@@ -165,7 +165,8 @@ function collectTestPlugin() {
 
 function updateManifest() {
   const manifestPath = path.join(root, 'package.json');
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const currentManifestText = readFileSync(manifestPath, 'utf8');
+  const manifest = JSON.parse(currentManifestText);
   const plugins = [];
   const moduleNames = ['debug', 'test', 'maven', 'gradle', 'project'];
   if (!moduleNames.every((moduleName) => existsSync(path.join(root, 'modules', moduleName, 'server')))) {
@@ -185,7 +186,9 @@ function updateManifest() {
     plugins.push(...jars.map((file) => `modules/${moduleName}/server/${file}`));
   }
   manifest.contributes.javaExtensions = plugins;
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  const newline = currentManifestText.includes('\r\n') ? '\r\n' : '\n';
+  const output = `${JSON.stringify(manifest, null, 2).replaceAll('\n', newline)}${newline}`;
+  if (currentManifestText !== output) writeFileSync(manifestPath, output);
 }
 
 function writeArtifactManifest(extraFiles) {

@@ -2,6 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import * as semver from 'semver';
 import { workspace, WorkspaceConfiguration, commands, Uri, version, ExtensionContext } from 'vscode';
 import { Commands } from './commands';
 import { IJavaRuntime } from 'jdk-utils';
@@ -22,9 +23,21 @@ export function isPreferenceOverridden(section: string): boolean {
 			config.inspect(section).globalLanguageValue !== undefined;
 }
 
+export function isJavaLanguageServerVersionDirectory(name: string): boolean {
+	return semver.valid(name) !== null;
+}
+
 export function cleanJavaLSConfiguration(context: ExtensionContext) {
-	const globalStoragePath = context.globalStorageUri?.fsPath; // .../Code/User/globalStorage/redhat.java
-	deleteDirectory(globalStoragePath);
+	const globalStoragePath = context.globalStorageUri?.fsPath;
+	if (!globalStoragePath || !fs.existsSync(globalStoragePath)) {
+		return;
+	}
+	// The root also contains other Java OneShot modules' state and user formatter files.
+	for (const entry of fs.readdirSync(globalStoragePath, { withFileTypes: true })) {
+		if (entry.isDirectory() && (entry.name === 'index' || isJavaLanguageServerVersionDirectory(entry.name))) {
+			deleteDirectory(path.join(globalStoragePath, entry.name));
+		}
+	}
 }
 
 export function deleteDirectory(dir) {

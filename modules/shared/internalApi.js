@@ -5,7 +5,10 @@
 const registryKey = Symbol.for('java-oneshot.module-registry.v1');
 
 function getRegistry() {
-  return globalThis[registryKey] || { modules: new Map() };
+  if (!globalThis[registryKey]) {
+    globalThis[registryKey] = { modules: new Map() };
+  }
+  return globalThis[registryKey];
 }
 
 function asExtension(record) {

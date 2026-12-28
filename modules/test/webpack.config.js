@@ -28,6 +28,9 @@ const config = {
     devtool: 'source-map',
     resolve: { // support reading TypeScript and JavaScript files, 📖 -> https://github.com/TypeStrong/ts-loader
         extensions: ['.ts', '.js'],
+        alias: {
+            'vscode-extension-telemetry-wrapper': path.resolve(__dirname, '../shared/telemetryNoop.js'),
+        },
     },
     module: {
         rules: [{

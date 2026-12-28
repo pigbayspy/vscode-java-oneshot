@@ -22,7 +22,10 @@ module.exports = function (env, argv) {
         resolve: {
           modules: ['node_modules', path.resolve(__dirname, 'src')],
           mainFiles: ['index'],
-          extensions: ['.js', '.ts', '.json']
+          extensions: ['.js', '.ts', '.json'],
+          alias: {
+            'vscode-extension-telemetry-wrapper': path.resolve(__dirname, '../shared/telemetryNoop.js')
+          }
         },
         output: {
           filename: '[name].js',

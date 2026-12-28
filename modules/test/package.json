@@ -20,7 +20,6 @@
         "testng",
         "debug"
     ],
-    "aiKey": "90c182a8-8dab-45d4-bfb8-1353eb55aa7f",
     "engines": {
         "vscode": "^1.88.0"
     },

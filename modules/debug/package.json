@@ -5,7 +5,6 @@
   "version": "0.60.1",
   "publisher": "vscjava",
   "preview": false,
-  "aiKey": "67d4461e-ccba-418e-8082-1bd0acfe8516",
   "icon": "logo.png",
   "workspaceTrust": {
     "request": "onDemand",

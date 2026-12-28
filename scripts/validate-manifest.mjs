@@ -64,7 +64,7 @@ for (const id of duplicates(properties)) errors.push(`Duplicate configuration: $
 for (const item of duplicates(manifest.contributes?.javaExtensions ?? [])) {
   errors.push(`Duplicate JDT LS extension: ${item}`);
 }
-assert((manifest.contributes?.javaExtensions ?? []).length === 34, 'Expected 34 JDT LS plugin entries.');
+assert((manifest.contributes?.javaExtensions ?? []).length === 39, 'Expected 39 JDT LS plugin entries.');
 
 const resources = [manifest.icon];
 for (const item of manifest.contributes?.languages ?? []) resources.push(item.configuration);
@@ -75,10 +75,16 @@ for (const item of manifest.contributes?.jsonValidation ?? []) {
   if (item.url && !/^https?:/.test(item.url)) resources.push(item.url);
 }
 for (const item of manifest.contributes?.commands ?? []) {
-  if (item.icon && typeof item.icon === 'object') resources.push(item.icon.light, item.icon.dark);
+  if (typeof item.icon === 'string') resources.push(item.icon);
+  else if (item.icon && typeof item.icon === 'object') resources.push(item.icon.light, item.icon.dark);
 }
-for (const group of Object.values(manifest.contributes?.viewsContainers ?? {})) {
-  for (const item of group) resources.push(item.icon);
+for (const item of Object.values(manifest.contributes?.icons ?? {})) {
+  resources.push(item.default?.fontPath);
+}
+for (const key of ['views', 'viewsContainers']) {
+  for (const group of Object.values(manifest.contributes?.[key] ?? {})) {
+    for (const item of group) resources.push(item.icon);
+  }
 }
 for (const walkthrough of manifest.contributes?.walkthroughs ?? []) {
   for (const step of walkthrough.steps ?? []) {
@@ -107,6 +113,9 @@ if (requireBuild) {
     'modules/gradle/dist/index.js',
     'modules/project/dist/extension.bundle.js',
     'modules/help/out/extension.js',
+    'modules/spring/dist/extension.js',
+    'modules/spring-initializr/dist/extension.js',
+    'modules/spring-dashboard/dist/extension.js',
   ];
   for (const output of outputs) assert(existsSync(path.join(root, output)), `Missing frontend output: ${output}`);
 }
@@ -121,6 +130,7 @@ if (requireNative) {
     'modules/gradle/lib/gradle-server.jar',
     'modules/gradle/lib/gradle-server.bat',
     'modules/gradle/server/plugins/init.gradle',
+    'modules/spring-dashboard/lib/java-extension.jar',
     'native/artifacts.json',
   ];
   for (const file of requiredFiles) assert(existsSync(path.join(root, file)), `Missing native runtime file: ${file}`);
@@ -140,6 +150,16 @@ if (requireNative) {
   assert(
     existsSync(launcherDirectory) && readdirSync(launcherDirectory).some((file) => /^org\.eclipse\.equinox\.launcher_.*\.jar$/.test(file)),
     'Missing JDT LS Equinox launcher.',
+  );
+  const springLsDirectory = path.join(root, 'modules', 'spring', 'language-server');
+  const springLaunchers = existsSync(springLsDirectory)
+    ? readdirSync(springLsDirectory).filter((file) => file.includes('language-server') && file.endsWith('.jar'))
+    : [];
+  assert(springLaunchers.length === 1, `Expected one Spring Boot LS launcher, found ${springLaunchers.length}.`);
+  const springLibDirectory = path.join(springLsDirectory, 'lib');
+  assert(
+    existsSync(springLibDirectory) && readdirSync(springLibDirectory).some((file) => file.endsWith('.jar')),
+    'Missing Spring Boot LS dependency directory.',
   );
 }
 

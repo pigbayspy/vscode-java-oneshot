@@ -1,0 +1,4 @@
+/antlr-4.13.1.jar
+/src/main/java/org/springframework/ide/vscode/**/*.interp
+/src/main/java/org/springframework/ide/vscode/**/*.tokens
+/target

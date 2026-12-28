@@ -1,7 +1,7 @@
 {
   "name": "java-oneshot",
   "displayName": "Java OneShot",
-  "description": "All-in-one Java language, debugging, testing, Maven and Gradle support for VS Code.",
+  "description": "All-in-one Java and Spring Boot language, debugging, testing, Maven and Gradle support for VS Code.",
   "version": "0.0.1",
   "publisher": "local",
   "private": true,
@@ -17,7 +17,9 @@
     "Snippets",
     "Debuggers",
     "Other",
-    "Testing"
+    "Testing",
+    "AI",
+    "Chat"
   ],
   "keywords": [
     "multi-root ready",
@@ -37,7 +39,12 @@
     "project",
     "explorer",
     "maven",
-    "spring"
+    "spring",
+    "java-properties",
+    "spring-boot",
+    "application-properties",
+    "application-yaml",
+    "yaml"
   ],
   "capabilities": {
     "virtualWorkspaces": false,
@@ -95,7 +102,10 @@
     "onWebviewPanel:java.extGuide",
     "onWebviewPanel:java.welcome",
     "onWebviewPanel:java.installJdk",
-    "onWebviewPanel:java.projectSettings"
+    "onWebviewPanel:java.projectSettings",
+    "onLanguage:kotlin",
+    "onLanguage:xml",
+    "workspaceContains:.vscode/NEWLY_CREATED_BY_SPRING_INITIALIZR"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -315,6 +325,50 @@
       },
       {
         "id": "gradle-build"
+      },
+      {
+        "id": "spring-boot-properties-yaml",
+        "aliases": [
+          "Spring Boot Properties Yaml"
+        ],
+        "filenamePatterns": [
+          "application*.yml",
+          "application*.yaml",
+          "bootstrap*.yml",
+          "bootstrap*.yaml"
+        ],
+        "configuration": "modules/spring/yaml-support/language-configuration.json"
+      },
+      {
+        "id": "spring-boot-properties",
+        "aliases": [
+          "Spring Boot Properties"
+        ],
+        "filenamePatterns": [
+          "application*.properties",
+          "bootstrap*.properties"
+        ],
+        "configuration": "modules/spring/properties-support/language-configuration.json"
+      },
+      {
+        "id": "spring-factories",
+        "aliases": [
+          "Spring Factories"
+        ],
+        "filenamePatterns": [
+          "*.factories"
+        ],
+        "configuration": "modules/spring/properties-support/language-configuration.json"
+      },
+      {
+        "id": "jpa-query-properties",
+        "aliases": [
+          "JPA Query Properties"
+        ],
+        "filenamePatterns": [
+          "jpa-named-queries.properties"
+        ],
+        "configuration": "modules/spring/properties-support/language-configuration.json"
       }
     ],
     "grammars": [
@@ -392,6 +446,26 @@
         "language": "gradle-build",
         "scopeName": "source.gradle-build",
         "path": "modules/gradle/syntaxes/GradleBuild.tmLanguage.json"
+      },
+      {
+        "language": "spring-boot-properties-yaml",
+        "scopeName": "source.spring-boot-properties-yaml",
+        "path": "modules/spring/yaml-support/spring-boot-properties-yaml.tmLanguage.json"
+      },
+      {
+        "language": "spring-boot-properties",
+        "scopeName": "source.spring-boot-properties",
+        "path": "modules/spring/properties-support/spring-boot-properties.tmLanguage.json"
+      },
+      {
+        "language": "jpa-query-properties",
+        "scopeName": "source.jpa-query-properties",
+        "path": "modules/spring/properties-support/jpa-query-properties.tmLanguage.json"
+      },
+      {
+        "language": "spring-factories",
+        "scopeName": "source.spring-factories",
+        "path": "modules/spring/properties-support/spring-factories.tmLanguage.json"
       }
     ],
     "jsonValidation": [
@@ -2874,11 +2948,1687 @@
             "scope": "window"
           }
         }
+      },
+      {
+        "id": "features",
+        "title": "Features",
+        "order": 100,
+        "properties": {
+          "boot-java.embedded-syntax-highlighting": {
+            "type": "boolean",
+            "default": true,
+            "description": "Syntax Hyghlighting for Languages embedded into Java source code"
+          },
+          "boot-java.java.reconcilers": {
+            "type": "boolean",
+            "default": true,
+            "description": "Reconciling Java Sources"
+          },
+          "boot-java.live-information.automatic-connection.on": {
+            "type": "boolean",
+            "default": true,
+            "description": "Live Information - Automatic addition of JVM arguments enabling JMX and Process Connection via JMX Enabled"
+          },
+          "boot-java.live-information.all-local-java-processes": {
+            "type": "boolean",
+            "description": "Show all local JVM processes when connecting to Live Spring Boot App processes",
+            "default": false
+          },
+          "boot-java.live-information.fetch-data.max-retries": {
+            "type": "number",
+            "default": 10,
+            "description": "Live Information - Max number of retries (before giving up)"
+          },
+          "boot-java.live-information.fetch-data.retry-delay-in-seconds": {
+            "type": "number",
+            "default": 3,
+            "description": "Live Information - Delay between retries in seconds"
+          },
+          "boot-java.scan-java-test-sources.on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable/Disable Java test sources files scanning"
+          },
+          "boot-java.exclude-generated-sources.on": {
+            "type": "boolean",
+            "default": true,
+            "markdownDescription": "Exclude types that are marked as generated code from indexing and validation, so that they do not show up in the structure view, symbols, and the beans index. A type counts as generated when it is annotated with one of the common markers for generated code, for example `@org.springframework.aot.generate.Generated` (Spring AOT), `@javax.annotation.processing.Generated`, `@jakarta.annotation.Generated`, or `@lombok.Generated`."
+          },
+          "boot-java.exclude-generated-sources.patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "default": [
+              "target/**",
+              "build/**",
+              "out/**",
+              "**/*generated*/**"
+            ],
+            "markdownDescription": "Glob patterns for source files that are excluded from indexing and validation (Java, Kotlin, XML, properties and YAML config files, `spring.factories`), independent of annotations on the types. Patterns are matched against the path of a file relative to its project folder, using `/` as separator. A pattern that matches a folder excludes everything inside of it. Supported syntax: `*` (anything within a path segment), `**` (anything, across path segments), `?`, and `{a,b}`. Matching is case-sensitive. The default excludes the typical build output folders (`target`, `build`, `out`) and any folder with `generated` in its name. Set an empty list to exclude nothing."
+          },
+          "boot-java.kotlin-support.on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable/Disable indexing of Kotlin source files (experimental, early version: Spring stereotypes, beans and request mappings)"
+          },
+          "boot-java.support-spring-xml-config.on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable/Disable Support for Spring XML Config files"
+          },
+          "boot-java.support-spring-xml-config.hyperlinks": {
+            "type": "boolean",
+            "description": "Enable/Disable Hyperlinks in Spring XML Config file editor",
+            "default": true
+          },
+          "boot-java.support-spring-xml-config.content-assist": {
+            "type": "boolean",
+            "description": "Enable/Disable Content Assist in Spring XML Config file editor",
+            "default": true
+          },
+          "boot-java.support-spring-xml-config.scan-folders": {
+            "type": "string",
+            "default": "src/main",
+            "description": "Scan Spring XML in folders"
+          },
+          "boot-java.highlight-codelens.on": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable/Disable Spring running Boot application Code Lenses"
+          },
+          "boot-java.common.properties-metadata": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path to a shared properties metadata JSON file."
+          },
+          "boot-java.properties.completions.elide-prefix": {
+            "type": "boolean",
+            "default": false,
+            "description": "Elide common prefix in property key auto completions"
+          },
+          "boot-java.jpql": {
+            "type": "boolean",
+            "default": true,
+            "description": "JPA Query language support"
+          },
+          "boot-java.cron.inlay-hints": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show CRON expressions inlay-hints"
+          },
+          "boot-java.java.completions.inject-bean": {
+            "type": "boolean",
+            "default": true,
+            "description": "Inject Bean completion proposals in Java editor"
+          },
+          "boot-java.feature-flags": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "markdownDescription": "Turn individual Spring Tools features on (`true`) or off (`false`) by feature id. Features that are not listed stay on. Known ids: `value-property-completion`, `value-classpath-completion`, `property-key-navigation`, `bean-name-navigation`, `profile-navigation`, `bean-name-completion`, `bean-type-completion`, `profile-completion`, `conditional-on-property-completion`, `scope-completion`, `ignored-problem-fixes`, `query-text-block-conversion`, `context-configuration-completion`, `data-repository-completion`, `conditional-on-resource-completion`, `cron-completion`, `java-snippet-completion`, `classpath-resource-navigation`, `data-query-parameter-navigation`, `spel-navigation`, `aot-query-method-implementation-navigation`, `event-navigation`, `add-query-annotation`, `sql-dialect-quickfix`, `webflux-handler-code-lens`, `ai-assistant-code-lens`, `router-function-code-lens`, `data-query-aot-code-lens`, `web-config-code-lens`, `event-listener-code-lens`, `properties-hover`, `yaml-hover`, `webflux-route-highlight`, `data-query-highlight`, `data-query-inlay-hints`, `pom-inlay-hints`, `data-query-semantic-tokens`, `spel-semantic-tokens`, `cron-semantic-tokens`, `properties-completion`, `yaml-completion`, `properties-navigation`, `yaml-navigation`, `document-symbols`, `workspace-symbols`"
+          },
+          "boot-java.java.beans-structure-tree": {
+            "type": "boolean",
+            "default": true,
+            "description": "Beans structure tree in the outline view (experimental)"
+          },
+          "boot-java.java.codelens-over-query-methods": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show CodeLens with AOT generated query over Data Query methods"
+          },
+          "boot-java.code-action.data-query-multiline": {
+            "type": "boolean",
+            "default": false,
+            "description": "Generate @Query annotations as Java text blocks with formatted multi-line layout"
+          },
+          "boot-java.java.codelens-web-configs-on-controller-classes": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show CodeLens with web config details on controller classes"
+          },
+          "boot-java.java.codelens-event-listeners-on-events": {
+            "type": "boolean",
+            "default": true,
+            "description": "Show CodeLens with the event listeners on event types"
+          },
+          "boot-java.remote-apps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "jmxurl": {
+                  "type": "string"
+                },
+                "host": {
+                  "type": "string"
+                },
+                "urlScheme": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "jmxurl",
+                "host"
+              ]
+            },
+            "description": "Array of jmx urls pointing to remote spring boot applications to poll for live hover information. A typical url looks something like this: `service:jmx:rmi://localhost:9111/jndi/rmi://localhost:9111/jmxrmi`"
+          },
+          "boot-java.modulith-project-tracking": {
+            "type": "boolean",
+            "default": true,
+            "description": "Spring Boot Modulith automatic project tracking and metadata update"
+          },
+          "boot-java-vscode-only.test-jars": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable/Disable Spring Boot TestJars launch environment variables"
+          },
+          "spring.tools.properties.replace-converted-file": {
+            "type": "boolean",
+            "default": false,
+            "description": "Replace converted properties file"
+          },
+          "spring.tools.openWith": {
+            "default": "integrated",
+            "type": "string",
+            "enum": [
+              "integrated",
+              "external"
+            ],
+            "enumDescriptions": [
+              "VS Code's integrated browser",
+              "External default browser"
+            ],
+            "scope": "window",
+            "description": "Defines which browser to use when opening Spring Boot apps web pages."
+          },
+          "boot-java.highlight-copilot-codelens.on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Explain SpEL expressions, Spring Data queries, and AOP annotations using AI Assistant"
+          }
+        }
+      },
+      {
+        "id": "structure",
+        "title": "Logical Structure View",
+        "order": 110,
+        "properties": {
+          "boot-java.structure.git-baseline-enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Logical Structure view: automatically capture a diff baseline on every git commit, so changes are always highlighted against the last commit without manually capturing a baseline. A project opened with uncommitted changes gets its first baseline at its next commit, so that those changes stay visible. When off, baselines are captured manually only - and you are asked whether to turn this on when you turn on highlighting changes."
+          },
+          "boot-java.structure.git-baseline-prompt": {
+            "type": "boolean",
+            "default": true,
+            "description": "Logical Structure view: ask whether to turn on the automatic git baseline (`boot-java.structure.git-baseline-enabled`) when you turn on highlighting changes while it is off."
+          },
+          "boot-java.structure.package-nodes": {
+            "type": "boolean",
+            "default": true,
+            "description": "Logical Structure view: show a node for each top-level package of a project when its types are in more than one. Turn off to show the stereotype groups and types right below the project node, whatever their packages. Does not apply to Spring Modulith projects, which are structured by their application modules."
+          },
+          "boot-java.structure.show-non-spring-projects": {
+            "type": "boolean",
+            "default": false,
+            "description": "Logical Structure view: also show projects that are not Spring projects. Off by default, so only Spring projects are shown."
+          },
+          "boot-java.structure.baseline-history-size": {
+            "type": "integer",
+            "default": 10,
+            "minimum": 1,
+            "description": "Logical Structure view: how many past commit snapshots to retain per project. The most recent one is always what changes are highlighted against; older ones are kept so a commit's snapshot can be recognized later by its message."
+          }
+        }
+      },
+      {
+        "id": "lombok",
+        "title": "Lombok",
+        "order": 120,
+        "properties": {
+          "boot-java.lombok.on": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable/Disable taking the constructors Lombok generates into account when indexing Java sources, e.g. for injection points"
+          },
+          "boot-java.lombok.field-defaults-final": {
+            "type": "boolean",
+            "default": false,
+            "description": "Lombok: treat all fields as final unless marked @NonFinal, as with `lombok.fieldDefaults.defaultFinal = true` in lombok.config"
+          },
+          "boot-java.lombok.copy-spring-annotations": {
+            "type": "boolean",
+            "default": false,
+            "description": "Lombok: copy Spring's @Qualifier and @Value from fields onto the generated constructor parameters, as with `lombok.copyableAnnotations` in lombok.config"
+          }
+        }
+      },
+      {
+        "id": "ls",
+        "title": "Language Server",
+        "order": 1000,
+        "properties": {
+          "spring-boot.ls.logfile": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The path of a file to write language server logs. If not set or null, then logs are discarded."
+          },
+          "spring-boot.ls.java.home": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Override JAVA_HOME used for launching the spring-boot-language-server JVM process.",
+            "scope": "machine-overridable"
+          },
+          "spring-boot.ls.java.heap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Max JVM heap value, passed via -Xmx argument when launching spring-boot-language-server JVM process."
+          },
+          "spring-boot.ls.java.vmargs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Additional 'user defined' VM args to pass to the language server process.",
+            "scope": "machine-overridable"
+          },
+          "spring-boot.ls.checkJVM": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable/Disable Java VM validation"
+          },
+          "spring-boot.ls.logLevel": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warn",
+              "info",
+              "debug",
+              "trace",
+              "off"
+            ],
+            "default": "error",
+            "description": "Log level for the Spring Boot Language Server"
+          },
+          "spring-boot.ls.cds.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable Class Data Sharing (AOT Cache) for faster Language Server startup. Requires Java 25+."
+          }
+        }
+      },
+      {
+        "id": "ai",
+        "title": "AI",
+        "order": 420,
+        "properties": {
+          "boot-java.ai.mcp-server-enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable embedded MCP server (experimental)"
+          },
+          "boot-java.ai.mcp-server-port": {
+            "type": "integer",
+            "default": 50627,
+            "description": "Port used by the embedded MCP serverr"
+          }
+        }
+      },
+      {
+        "id": "boot2",
+        "title": "Boot 2.x Best Practices & Optimizations",
+        "order": 401,
+        "properties": {
+          "boot-java.validation.java.boot2": {
+            "type": "string",
+            "default": "AUTO",
+            "description": "Enablement",
+            "enum": [
+              "AUTO",
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.PATH_IN_CONTROLLER_ANNOTATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Controller annotation default attribute might contain a path",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_AUTOWIRED_CONSTRUCTOR": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Unnecessary `@Autowired` over the only constructor",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_PUBLIC_BEAN_METHOD": {
+            "type": "string",
+            "default": "HINT",
+            "description": "Public modifier on `@Bean` method. They no longer have to be public visibility to be usable by Spring.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_TEST_SPRING_EXTENSION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "`@SpringBootTest` and all test slice annotations already applies `@SpringExtension` as of Spring Boot 2.1.0.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_CONSTRUCTOR_PARAMETER_INJECTION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Use constructor parameter injection",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_PRECISE_REQUEST_MAPPING": {
+            "type": "string",
+            "default": "HINT",
+            "description": "Use precise mapping annotation, i.e. '@GetMapping', '@PostMapping', etc.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_PRECISE_SCOPE": {
+            "type": "string",
+            "default": "HINT",
+            "description": "Use precise scope annotation, i.e. '@RequestScope', '@SessionScope', '@ApplicationScope'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_REPOSITORY": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Unnecessary `@Repository`",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_LAMBDA_DSL": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Consider switching to Lambda DSL syntax",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.MISSING_CONFIGURATION_ANNOTATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Class likely missing '@Configuration' annotation, i.e. has Bean methods but no '@Configuration' annotation",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.HTTP_SECURITY_AUTHORIZE_HTTP_REQUESTS": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "'HttpSecurity.authroizeRequests(...)' API and related classes are to be deprecated use new `authorizeHttpRequests(...) and related classes",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.WEB_SECURITY_CONFIGURER_ADAPTER": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "'WebSecurityConfigurerAdapter' is removed in Spring-Security 6.x. Refactor classes extending the 'WebSecurityConfigurerAdapter' into 'Configuration' beans and methods into 'Bean' definitions ",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.DOMAIN_ID_FOR_REPOSITORY": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Invalid Domain ID type for Spring Data Repository",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.WEB_ANNOTATION_NAMES": {
+            "type": "string",
+            "default": "HINT",
+            "description": "Web annotation names are unnecessary when it is the same as method parameter name",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.MODEL_ATTRIBUTE_NAMES": {
+            "type": "string",
+            "default": "HINT",
+            "description": "`@ModelAttribute` names are unnecessary when they are the same as the default name derived from the parameter type",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.VALUE_CLASSPATH_RESOURCE_TYPE": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Type is not compatible with classpath resource injection",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.WEB_CONFIGURER_CONFIGURATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Class implementing a web configurer interface should be annotated with '@Configuration'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.MISSING_VALIDATED_ANNOTATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Component class using bean validation annotations should be annotated with '@Validated'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_FINAL_AUTOWIRED_FIELD": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "`@Autowired` field should not be `final`",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.EXTRACT_REQUEST_MAPPING_PARENT_PATH": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Request mappings share a common parent path that could be extracted into a class-level `@RequestMapping`",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.REST_CONTROLLER_COMBINATION": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Class annotated with both `@Controller` and `@ResponseBody` could use `@RestController` instead",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.SPRING_JUNIT_CONFIG_COMBINATION": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Test class annotated with both `@ExtendWith(SpringExtension.class)` and `@ContextConfiguration` could use `@SpringJUnitConfig` instead",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot2.JAVA_UNRESOLVED_PLACEHOLDER": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Placeholder in an annotation attribute has no default value and its key could not be found in configuration metadata or in the project's own configuration files, so make sure it is defined at runtime",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "boot3",
+        "title": "Boot 3.x Best Practices & Optimizations",
+        "order": 402,
+        "properties": {
+          "boot-java.validation.java.boot3": {
+            "type": "string",
+            "default": "AUTO",
+            "description": "Enablement",
+            "enum": [
+              "AUTO",
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.boot3.JAVA_TYPE_NOT_SUPPORTED": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Type no supported as of Spring Boot 3",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot3.FACTORIES_KEY_NOT_SUPPORTED": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Spring factories key not supported",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot3.MODULITH_TYPE_REF_VIOLATION": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Modulith restricted type reference",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot3.MODULITH_APPLICATION_MODULE_LISTENER": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Use '@ApplicationModuleListener' instead of '@Async'/'@Transactional'/'@TransactionalEventListener'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "boot4",
+        "title": "Boot 4.x Best Practices & Optimizations",
+        "order": 403,
+        "properties": {
+          "boot-java.validation.java.boot4": {
+            "type": "string",
+            "default": "AUTO",
+            "description": "Enablement",
+            "enum": [
+              "AUTO",
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.REGISTRAR_BEAN_INVALID_ANNOTATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Bean Registrar cannot be registered as a bean via `@Component` annotations",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.REGISTRAR_BEAN_DECLARATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Bean Registrar should be added to a configuration bean via `@Import`",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.API_VERSIONING_NOT_CONFIGURED": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "API Versioning used but not configured anywhere",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.API_VERSION_SYNTAX_ERROR": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "API version cannot be parsed into a standard semantic version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.API_VERSIONING_VIA_PATH_SEGMENT_CONFIGURED_IN_COMBINATION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "API versioning path segment strategy should not be mixed with other strategies",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.API_VERSIONING_STRATEGY_CONFIGURATION_DUPLICATED": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "API versioning strategy is configured multiple times with the same strategy",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.boot4.SPRING_DATA_STRING_PROPERTY_REFERENCE": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Non type-safe String-based property reference for a Spring Data domain type",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "spring-aot",
+        "title": "AOT Optimizations",
+        "order": 404,
+        "properties": {
+          "boot-java.validation.java.spring-aot": {
+            "type": "string",
+            "default": "OFF",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.spring-aot.JAVA_CONCRETE_BEAN_TYPE": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Bean definition should have precise type",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.spring-aot.JAVA_BEAN_POST_PROCESSOR_IGNORED_IN_AOT": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "'BeanPostProcessor' behaviour is ignored",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.spring-aot.JAVA_BEAN_NOT_REGISTERED_IN_AOT": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Not registered as Bean",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "application-properties",
+        "title": "Property Config Files",
+        "order": 405,
+        "properties": {
+          "spring-boot.ls.problem.application-properties.PROP_INVALID_BEAN_NAVIGATION": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Accessing a 'bean property' in a type that doesn't have properties (e.g. like String or Integer)",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_INVALID_INDEXED_NAVIGATION": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Accessing a property using [] in a type that doesn't support that",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_EXPECTED_DOT_OR_LBRACK": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Unexpected character found where a '.' or '[' was expected",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_NO_MATCHING_RBRACK": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Found a '[' but no matching ']'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_NON_INTEGER_IN_BRACKETS": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Use of [..] navigation with non-integer value",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_VALUE_TYPE_MISMATCH": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Expecting a value of a certain type, but value doesn't parse as such",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_INVALID_BEAN_PROPERTY": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Accessing a named property in a type that doesn't provide a property accessor with that name",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_UNKNOWN_PROPERTY": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Property-key not found in any configuration metadata on the project's classpath",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_DEPRECATED": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Property is marked as Deprecated",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_DUPLICATE_KEY": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Multiple assignments to the same property value",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_SYNTAX_ERROR": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Syntax Error",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_PLACEHOLDER_SYNTAX": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Syntax error in a ${...} placeholder",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-properties.PROP_UNRESOLVED_PLACEHOLDER": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Placeholder has no default value and its key could not be found in configuration metadata or in the project's own configuration files, so make sure it is defined at runtime",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "application-yaml",
+        "title": "YAML Config Files",
+        "order": 406,
+        "properties": {
+          "spring-boot.ls.problem.application-yaml.YAML_SYNTAX_ERROR": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Error parsing the input using snakeyaml",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_UNKNOWN_PROPERTY": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Property-key not found in the configuration metadata on the project's classpath",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_VALUE_TYPE_MISMATCH": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Expecting a value of a certain type, but value doesn't parse as such",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_EXPECT_SCALAR": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Expecting a 'scalar' value but found something more complex.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_EXPECT_TYPE_FOUND_SEQUENCE": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Found a 'sequence' node where a non 'list-like' type is expected",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_EXPECT_TYPE_FOUND_MAPPING": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Found a 'mapping' node where a type that can't be treated as a 'property map' is expected",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_EXPECT_MAPPING": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Expecting a 'mapping' node but found something else",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_EXPECT_BEAN_PROPERTY_NAME": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Expecting a 'bean property' name but found something more complex",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_INVALID_BEAN_PROPERTY": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Accessing a named property in a type that doesn't provide a property accessor with that name",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_DEPRECATED_ERROR": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Property is marked as Deprecated(Error)",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_DEPRECATED_WARNING": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Property is marked as Deprecated(Warning)",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_DUPLICATE_KEY": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "A mapping node contains multiple entries for the same key",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_SHOULD_ESCAPE": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "This key contains special characters and should probably be escaped by surrounding it with '[]'",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_PLACEHOLDER_SYNTAX": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Syntax error in a ${...} placeholder",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.application-yaml.YAML_UNRESOLVED_PLACEHOLDER": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Placeholder has no default value and its key could not be found in configuration metadata or in the project's own configuration files, so make sure it is defined at runtime",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "spel",
+        "title": "SpEL Expressions",
+        "order": 407,
+        "properties": {
+          "boot-java.validation.spel.on": {
+            "type": "string",
+            "default": "ON",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.spel.JAVA_SPEL_EXPRESSION_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "SpEL parser raised a ParseException",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.spel.PROPERTY_PLACE_HOLDER_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Property place holder raised a ParseException",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "version-validation",
+        "title": "Versions and Support Ranges",
+        "order": 408,
+        "properties": {
+          "boot-java.validation.java.version-validation": {
+            "type": "string",
+            "default": "ON",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.SUPPORTED_OSS_VERSION": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Supported OSS Boot Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.UNSUPPORTED_OSS_VERSION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Unsupported OSS Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.UNSUPPORTED_COMMERCIAL_VERSION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Unsupported Commercial Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.SUPPORTED_COMMERCIAL_VERSION": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Supported Commercial Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.UPDATE_LATEST_MAJOR_VERSION": {
+            "type": "string",
+            "default": "IGNORE",
+            "description": "Update to Latest Major Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.UPDATE_LATEST_MINOR_VERSION": {
+            "type": "string",
+            "default": "INFO",
+            "description": "Update to Latest Minor Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.UPDATE_LATEST_PATCH_VERSION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Update to Latest Patch Version",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.version-validation.SPRING_CLOUD_INCOMPATIBLE_BOOT_VERSION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Incompatible Spring Boot Version for Spring Cloud",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem-parameters.version-validation.use-project-build-file": {
+            "type": "boolean",
+            "default": true,
+            "description": "Check project repositories for available versions",
+            "markdownDescription": "Check project repositories for available versions - _(when enabled, uses the Maven repositories configured in the project build file to look up available Spring Boot versions. Falls back to spring.io if the repositories cannot be queried.)_"
+          }
+        }
+      },
+      {
+        "id": "data-query",
+        "title": "Data Queries",
+        "order": 409,
+        "properties": {
+          "boot-java.validation.data-query": {
+            "type": "string",
+            "default": "ON",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.data-query.JPQL_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Syntax",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.data-query.HQL_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Syntax",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.data-query.SQL_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Syntax",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem-parameters.data-query.sql-dialect-overrides": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "auto",
+                "mysql",
+                "postgresql"
+              ]
+            },
+            "description": "Overrides the SQL dialect used to validate native @Query SQL, per Java package, as { \"<package name>\": \"<mysql|postgresql|auto>\" }. Subpackages inherit the nearest ancestor's dialect; otherwise it is auto-detected from JDBC drivers on the classpath."
+          }
+        }
+      },
+      {
+        "id": "cron",
+        "title": "CRON Expressions",
+        "order": 410,
+        "properties": {
+          "boot-java.validation.cron": {
+            "type": "string",
+            "default": "ON",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.cron.CRON_SYNTAX": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Cron expression syntax",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.cron.CRON_FIELD": {
+            "type": "string",
+            "default": "ERROR",
+            "description": "Cron expression field",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          }
+        }
+      },
+      {
+        "id": "spring-ai",
+        "title": "Spring AI",
+        "order": 411,
+        "properties": {
+          "boot-java.validation.spring-ai": {
+            "type": "string",
+            "default": "ON",
+            "description": "Enablement",
+            "enum": [
+              "OFF",
+              "ON"
+            ]
+          },
+          "spring-boot.ls.problem.spring-ai.SPRING_AI_TOOL_MISSING_DESCRIPTION": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Spring AI tool/prompt/resource is missing a description. Descriptions are critical for the LLM to correctly select and invoke the tool.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem.spring-ai.SPRING_AI_TOOL_DESCRIPTION_TOO_SHORT": {
+            "type": "string",
+            "default": "WARNING",
+            "description": "Spring AI tool/prompt/resource description is too short. A meaningful description helps the LLM decide when and how to invoke the tool.",
+            "enum": [
+              "IGNORE",
+              "INFO",
+              "WARNING",
+              "HINT",
+              "ERROR"
+            ]
+          },
+          "spring-boot.ls.problem-parameters.spring-ai.SPRING_AI_TOOL_DESCRIPTION_TOO_SHORT.minimum-length": {
+            "type": "integer",
+            "default": 30,
+            "minimum": 1,
+            "description": "Minimum required character length for Spring AI tool descriptions (@Tool, @McpTool, @McpPrompt, @McpResource)."
+          }
+        }
+      },
+      {
+        "title": "Spring Initializr",
+        "properties": {
+          "spring.initializr.serviceUrl": {
+            "default": [
+              "https://start.spring.io"
+            ],
+            "type": [
+              "string",
+              "array"
+            ],
+            "pattern": "https?://.+",
+            "scope": "window",
+            "description": "Spring Initializr Service URL(s). If more than one url is specified, it requires you to select one every time you create a project."
+          },
+          "spring.initializr.defaultLanguage": {
+            "default": "",
+            "type": "string",
+            "enum": [
+              "",
+              "Java",
+              "Kotlin",
+              "Groovy"
+            ],
+            "scope": "window",
+            "description": "Default language."
+          },
+          "spring.initializr.defaultJavaVersion": {
+            "default": "",
+            "type": "string",
+            "enum": [
+              "",
+              "11",
+              "15",
+              "8"
+            ],
+            "scope": "window",
+            "description": "Default Java version."
+          },
+          "spring.initializr.defaultGroupId": {
+            "default": "com.example",
+            "type": "string",
+            "scope": "window",
+            "description": "Default value for Group Id."
+          },
+          "spring.initializr.defaultArtifactId": {
+            "default": "demo",
+            "type": "string",
+            "scope": "window",
+            "description": "Default value for Artifact Id."
+          },
+          "spring.initializr.defaultPackaging": {
+            "default": "",
+            "type": "string",
+            "enum": [
+              "",
+              "JAR",
+              "WAR"
+            ],
+            "scope": "window",
+            "description": "Default packaging."
+          },
+          "spring.initializr.defaultOpenProjectMethod": {
+            "default": "",
+            "type": "string",
+            "scope": "window",
+            "description": "Default method of opening newly generated project",
+            "enum": [
+              "",
+              "Open",
+              "Add to Workspace"
+            ]
+          },
+          "spring.initializr.parentFolder": {
+            "default": "artifactId",
+            "type": "string",
+            "enum": [
+              "artifactId",
+              "none"
+            ],
+            "enumDescriptions": [
+              "Place project in a folder named after Artifact Id",
+              "Do not create a folder for the project"
+            ],
+            "scope": "window",
+            "description": "Controls if a new sub-folder should be created for the newly generated project."
+          }
+        }
+      },
+      {
+        "id": "memory view settings",
+        "title": "Memory View Settings",
+        "order": 100,
+        "properties": {
+          "spring.dashboard.memory-view.fetch-data.delay-in-milliseconds": {
+            "type": "number",
+            "default": 5000,
+            "description": "Spring boot dashboard memory view - Delay between fetching new data in milliseconds"
+          },
+          "spring.dashboard.memory-view.display-data.max-datapoints": {
+            "type": "number",
+            "default": 10,
+            "description": "Spring boot dashboard memory view - Display max data points in the graph"
+          }
+        }
+      },
+      {
+        "title": "Spring Boot Dashboard",
+        "properties": {
+          "spring.dashboard.openWith": {
+            "default": "integrated",
+            "type": "string",
+            "enum": [
+              "integrated",
+              "external"
+            ],
+            "enumDescriptions": [
+              "VS Code's integrated browser",
+              "External default browser"
+            ],
+            "scope": "window",
+            "description": "Defines which browser to use when opening Spring Boot apps."
+          },
+          "spring.dashboard.openUrl": {
+            "default": "{protocol}://{hostname}:{port}{contextPath}",
+            "type": "string",
+            "scope": "window",
+            "description": "Defines which URL is opened when opening Spring Boot apps. Uses {protocol}, {hostname}, {port} and {contextPath} as placeholders."
+          },
+          "spring.dashboard.enableGutter": {
+            "default": "on",
+            "type": "string",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "enumDescriptions": [
+              "Enable",
+              "Disable"
+            ],
+            "scope": "window",
+            "description": "Specifies whether to show gutter icon in editors."
+          }
+        }
       }
     ],
     "configurationDefaults": {
       "[java]": {
         "editor.suggest.snippetsPreventQuickSuggestions": false
+      },
+      "[spring-boot-properties-yaml]": {
+        "editor.quickSuggestions": {
+          "strings": true
+        }
+      },
+      "[spring-boot-properties]": {
+        "editor.quickSuggestions": {
+          "strings": true
+        }
+      },
+      "[jpa-query-properties]": {
+        "editor.quickSuggestions": {
+          "strings": true
+        }
+      },
+      "[spring-factories]": {
+        "editor.quickSuggestions": {
+          "strings": true
+        }
       }
     },
     "commands": [
@@ -3947,6 +5697,378 @@
         "category": "Java",
         "title": "Open Text Editor",
         "icon": "$(go-to-file)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.refresh",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Refresh",
+        "category": "Spring Boot",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "vscode-spring-boot.live-hover.connect",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Show/Refresh/Hide Live Data from Spring Boot Processes",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "sts/common-properties/reload",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Reload Shared Properties Metadata",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.spring.modulith.metadata.refresh",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Refresh Modulith Metadata",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.set.log-levels",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Set Log Levels",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.open.url",
+        "title": "Open Boot App Page URL",
+        "category": "Spring Boot",
+        "enablement": "never"
+      },
+      {
+        "command": "vscode-spring-boot.props-to-yaml",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Convert .properties to .yaml",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.yaml-to-props",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Convert .yaml to .properties",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.live.show.active",
+        "title": "Show Live Data from launched Spring Boot App",
+        "enablement": "vscode-spring-boot.ls.started && vscode-spring-boot.active-app-state == 'disconnected'",
+        "icon": "modules/spring/images/light-bulb-off.svg",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.live.hide.active",
+        "title": "Hide Live Data from launched Spring Boot App",
+        "enablement": "vscode-spring-boot.ls.started && vscode-spring-boot.active-app-state == 'connected'",
+        "icon": "modules/spring/images/light-bulb-on.svg",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.live.refresh.active",
+        "title": "Refresh Live Data from launched Spring Boot App",
+        "enablement": "vscode-spring-boot.ls.started && vscode-spring-boot.active-app-state == 'connected'",
+        "icon": "$(refresh)",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.query.explain",
+        "enablement": "vscode-spring-boot.ls.started",
+        "title": "Explain SpEL expressions, Spring Data queries, and AOP annotations (AI assistant)",
+        "category": "Spring Boot"
+      },
+      {
+        "command": "vscode-spring-boot.structure.openReference",
+        "title": "Open Reference",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.grouping",
+        "title": "Select Groups to Show/Hide",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.dependencies",
+        "title": "Select Dependencies to Include",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(library)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.showChanges",
+        "title": "Show Changes",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(git-compare)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.captureBaseline",
+        "title": "Capture Logical Structure Baseline",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(bookmark)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.clearBaseline",
+        "title": "Clear Logical Structure Baseline",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.selectBaseline",
+        "title": "Select Baseline to Compare Against",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(history)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.includeDependencies",
+        "title": "Include Dependencies",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(layers)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.excludeDependencies",
+        "title": "Exclude Dependencies",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(layers-active)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.highlightChanges",
+        "title": "Highlight Changes",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.stopHighlightingChanges",
+        "title": "Stop Highlighting Changes",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.hideUnchangedNodes",
+        "title": "Hide Unchanged Nodes",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(filter)"
+      },
+      {
+        "command": "vscode-spring-boot.structure.showAllNodes",
+        "title": "Show All Nodes",
+        "enablement": "vscode-spring-boot.ls.started",
+        "category": "Spring Boot",
+        "icon": "$(filter-filled)"
+      },
+      {
+        "command": "vscode-spring-boot.ls.start",
+        "title": "Start Spring Boot Language Server",
+        "category": "Spring Boot",
+        "enablement": "!vscode-spring-boot.ls.started"
+      },
+      {
+        "command": "spring.initializr.createProject",
+        "title": "Create a Spring Boot Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.maven-project",
+        "title": "Create a Maven Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.gradle-project",
+        "title": "Create a Gradle Project...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.gradle-project-kotlin",
+        "title": "Create a Gradle Project with Kotlin DSL...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring.initializr.addStarters",
+        "title": "Add Starters...",
+        "category": "Spring Initializr"
+      },
+      {
+        "command": "spring-boot-dashboard.refresh",
+        "title": "Refresh",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.run",
+        "title": "Run",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(play)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.runWithProfile",
+        "title": "Run with Profile...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(play)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.stop",
+        "title": "Stop",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.open",
+        "title": "Open In Browser",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.debug",
+        "title": "Debug",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(debug-alt-small)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.debugWithProfile",
+        "title": "Debug with Profile...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(debug-alt-small)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.run-multiple",
+        "title": "Run ...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(run-all)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.stop-multiple",
+        "title": "Stop ...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(stop-circle)"
+      },
+      {
+        "command": "spring-boot-dashboard.localapp.debug-multiple",
+        "title": "Debug ...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(debug)"
+      },
+      {
+        "command": "spring.dashboard.livedata.refresh",
+        "title": "Refresh Live Connection",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spring.staticData.refresh",
+        "title": "Refresh",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "spring.dashboard.endpoint.open",
+        "title": "Open",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "spring.dashboard.endpoint.navigate",
+        "title": "Go to",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "spring.dashboard.bean.open",
+        "title": "Open",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "spring.dashboard.bean.navigate",
+        "title": "Open",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "spring.dashboard.mapping.showAll",
+        "title": "Show All Endpoints",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "spring.dashboard.mapping.showDefined",
+        "title": "Show Defined Endpoints",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(list-filter)"
+      },
+      {
+        "command": "spring.dashboard.bean.showAll",
+        "title": "Show All Beans",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "spring.dashboard.bean.showDefined",
+        "title": "Show Defined Beans",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(list-filter)"
+      },
+      {
+        "command": "spring.dashboard.bean.showDependencies",
+        "title": "Show Dependencies",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(type-hierarchy-sub)"
+      },
+      {
+        "command": "spring.dashboard.bean.showInjectedInto",
+        "title": "Show Injected Into",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(type-hierarchy-super)"
+      },
+      {
+        "command": "spring.dashboard.bean.showHierarchy",
+        "title": "Show Bean Hierarchy",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "spring.promptToEnableActuator",
+        "title": "Live Information Unavailable",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(warning)"
+      },
+      {
+        "command": "spring.beans.find",
+        "title": "Find...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(search)"
+      },
+      {
+        "command": "spring.mappings.find",
+        "title": "Find...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(search)"
+      },
+      {
+        "command": "spring.properties.find",
+        "title": "Find...",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(search)"
+      },
+      {
+        "command": "spring.remoteApp.connect",
+        "title": "Connect",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(vm-connect)"
+      },
+      {
+        "command": "spring.remoteApp.disconnect",
+        "title": "Disconnect",
+        "category": "Spring Boot Dashboard",
+        "icon": "$(debug-disconnect)"
       }
     ],
     "keybindings": [
@@ -4090,6 +6212,21 @@
           "command": "java.view.package.revealInProjectExplorer",
           "when": "resourceExtname == .java && java:serverMode == Standard",
           "group": "1_javaactions@40"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && resourceExtname == .properties",
+          "command": "vscode-spring-boot.props-to-yaml",
+          "group": "SpringBoot"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && (resourceExtname == .yml || resourceExtname == .yaml)",
+          "command": "vscode-spring-boot.yaml-to-props",
+          "group": "SpringBoot"
+        },
+        {
+          "when": "resourceFilename == pom.xml",
+          "command": "spring.initializr.addStarters",
+          "group": "SpringInitializr"
         }
       ],
       "editor/title": [
@@ -4159,6 +6296,21 @@
           "when": "resourceFilename =~ /^((?!settings).)*\\.gradle(\\.kts)?$/",
           "command": "gradle.showTasks",
           "group": "gradle@0"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && editorLangId == spring-boot-properties",
+          "command": "vscode-spring-boot.props-to-yaml",
+          "group": "SpringBoot"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && editorLangId == spring-boot-properties-yaml",
+          "command": "vscode-spring-boot.yaml-to-props",
+          "group": "SpringBoot"
+        },
+        {
+          "when": "resourceFilename == pom.xml",
+          "command": "spring.initializr.addStarters",
+          "group": "SpringInitializr"
         }
       ],
       "commandPalette": [
@@ -4797,6 +6949,166 @@
         {
           "command": "java.installJdk.fromWalkthrough",
           "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.refresh",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.showChanges",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.captureBaseline",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.clearBaseline",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.selectBaseline",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.dependencies",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.structure.includeDependencies",
+          "when": "!vscode-spring-boot.structure.includeDependencies"
+        },
+        {
+          "command": "vscode-spring-boot.structure.excludeDependencies",
+          "when": "vscode-spring-boot.structure.includeDependencies"
+        },
+        {
+          "command": "vscode-spring-boot.structure.highlightChanges",
+          "when": "!vscode-spring-boot.structure.highlightChanges"
+        },
+        {
+          "command": "vscode-spring-boot.structure.stopHighlightingChanges",
+          "when": "vscode-spring-boot.structure.highlightChanges"
+        },
+        {
+          "command": "vscode-spring-boot.structure.hideUnchangedNodes",
+          "when": "!vscode-spring-boot.structure.hideUnchanged"
+        },
+        {
+          "command": "vscode-spring-boot.structure.showAllNodes",
+          "when": "vscode-spring-boot.structure.hideUnchanged"
+        },
+        {
+          "command": "vscode-spring-boot.props-to-yaml",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.yaml-to-props",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.live.show.active",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.live.hide.active",
+          "when": "false"
+        },
+        {
+          "command": "vscode-spring-boot.live.refresh.active",
+          "when": "false"
+        },
+        {
+          "command": "spring.initializr.createProject",
+          "when": "never"
+        },
+        {
+          "command": "spring.initializr.maven-project",
+          "when": "!virtualWorkspace"
+        },
+        {
+          "command": "spring.initializr.gradle-project",
+          "when": "!virtualWorkspace"
+        },
+        {
+          "command": "spring.dashboard.livedata.refresh",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.run",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.runWithProfile",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.stop",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.open",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debug",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debugWithProfile",
+          "when": "false"
+        },
+        {
+          "command": "spring-boot-dashboard.refresh",
+          "when": "false"
+        },
+        {
+          "command": "spring.staticData.refresh",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.bean.navigate",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.bean.open",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.endpoint.navigate",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.endpoint.open",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.bean.showHierarchy",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.bean.showDependencies",
+          "when": "false"
+        },
+        {
+          "command": "spring.dashboard.bean.showInjectedInto",
+          "when": "false"
+        },
+        {
+          "command": "spring.promptToEnableActuator",
+          "when": "false"
+        },
+        {
+          "command": "spring.beans.find",
+          "when": "false"
+        },
+        {
+          "command": "spring.mappings.find",
+          "when": "false"
+        },
+        {
+          "command": "spring.properties.find",
+          "when": "false"
         }
       ],
       "view/item/context": [
@@ -5149,6 +7461,176 @@
           "command": "java.classpathConfiguration",
           "group": "9_configuration@20",
           "when": "view == javaProjectExplorer && viewItem =~ /java:project(?=.*?\\b\\+unmanagedFolder\\b)(?=.*?\\b\\+uri\\b)/"
+        },
+        {
+          "command": "vscode-spring-boot.structure.openReference",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && viewItem =~ /\\bstereotypedNodeWithReference\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "vscode-spring-boot.structure.grouping",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && viewItem =~ /\\bproject\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "vscode-spring-boot.structure.dependencies",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && viewItem =~ /\\bproject\\b/",
+          "group": "inline"
+        },
+        {
+          "command": "vscode-spring-boot.structure.showChanges",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.includeDependencies && viewItem =~ /\\bchanged\\b/",
+          "group": "1_structure"
+        },
+        {
+          "command": "vscode-spring-boot.structure.captureBaseline",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.includeDependencies && viewItem =~ /\\bproject\\b/",
+          "group": "1_structure"
+        },
+        {
+          "command": "vscode-spring-boot.structure.clearBaseline",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.includeDependencies && viewItem =~ /\\bproject\\b/",
+          "group": "1_structure"
+        },
+        {
+          "command": "vscode-spring-boot.structure.selectBaseline",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.includeDependencies && viewItem =~ /\\bproject\\b/",
+          "group": "1_structure"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.run",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "action@5"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debug",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "action@6"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.runWithProfile",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "action@7"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debugWithProfile",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "action@8"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.stop",
+          "when": "view == spring.apps && viewItem == BootApp_running",
+          "group": "action@8"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.open",
+          "when": "view == spring.apps && viewItem == BootApp_running",
+          "group": "action@a"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.run",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debug",
+          "when": "view == spring.apps && viewItem == BootApp_inactive",
+          "group": "inline@6"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.stop",
+          "when": "view == spring.apps && viewItem == BootApp_running",
+          "group": "inline@8"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.open",
+          "when": "view == spring.apps && viewItem == BootApp_running",
+          "group": "inline@a"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.run-multiple",
+          "when": "view == spring.apps && !viewItem",
+          "group": "action@11"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.debug-multiple",
+          "when": "view == spring.apps && !viewItem",
+          "group": "action@12"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.stop-multiple",
+          "when": "view == spring.apps && !viewItem",
+          "group": "action@13"
+        },
+        {
+          "command": "spring.dashboard.livedata.refresh",
+          "when": "view == spring.beans && viewItem == liveProcess",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.dashboard.livedata.refresh",
+          "when": "view == spring.mappings && viewItem == liveProcess",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.staticData.refresh",
+          "when": "view == spring.beans && viewItem =~ /^bootApp/",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.promptToEnableActuator",
+          "when": "view == spring.beans && viewItem =~ /^bootApp(?=.*?\\b\\+noActuator\\b)(?=.*?\\b\\+running\\b)/",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.staticData.refresh",
+          "when": "view == spring.mappings && viewItem =~ /^bootApp/",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.promptToEnableActuator",
+          "when": "view == spring.mappings && viewItem =~ /^bootApp(?=.*?\\b\\+noActuator\\b)(?=.*?\\b\\+running\\b)/",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.dashboard.endpoint.open",
+          "when": "view == spring.mappings && viewItem =~ /spring:endpoint(?=.*?\\b\\+GET\\b)/",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.dashboard.bean.showHierarchy",
+          "when": "view == spring.beans && viewItem == spring:bean",
+          "group": "inline@5"
+        },
+        {
+          "command": "spring.dashboard.bean.showDependencies",
+          "when": "viewItem == spring:bean",
+          "group": "action@5"
+        },
+        {
+          "command": "spring.dashboard.bean.showInjectedInto",
+          "when": "viewItem == spring:bean",
+          "group": "action@7"
+        },
+        {
+          "command": "spring.remoteApp.connect",
+          "when": "view == spring.apps && viewItem =~ /^spring:remoteApp\\b(?!.*?\\b\\+connected\\b)/",
+          "group": "inline@a"
+        },
+        {
+          "command": "spring.remoteApp.connect",
+          "when": "view == spring.apps && viewItem =~ /^spring:remoteApp\\b(?!.*?\\b\\+connected\\b)/",
+          "group": "action@a"
+        },
+        {
+          "command": "spring.remoteApp.disconnect",
+          "when": "view == spring.apps && viewItem =~ /^spring:remoteApp\\b(?=.*?\\b\\+connected\\b)/",
+          "group": "inline@d"
+        },
+        {
+          "command": "spring.remoteApp.disconnect",
+          "when": "view == spring.apps && viewItem =~ /^spring:remoteApp\\b(?=.*?\\b\\+connected\\b)/",
+          "group": "action@d"
         }
       ],
       "editor/title/run": [
@@ -5168,6 +7650,21 @@
           "command": "java.debug.hotCodeReplace",
           "group": "navigation@100",
           "when": "inDebugMode && debugType == java && javaHotReload == 'manual' && javaHotReloadOn"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && inDebugMode && debugType == 'java' && (vscode-spring-boot.active-app-state == 'disconnected' || vscode-spring-boot.active-app-state == 'connecting')",
+          "command": "vscode-spring-boot.live.show.active",
+          "group": "Spring Boot"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && inDebugMode && debugType == 'java' && vscode-spring-boot.active-app-state == 'connected'",
+          "command": "vscode-spring-boot.live.refresh.active",
+          "group": "Spring Boot"
+        },
+        {
+          "when": "vscode-spring-boot.ls.started && inDebugMode && debugType == 'java' && (vscode-spring-boot.active-app-state == 'connected' || vscode-spring-boot.active-app-state == 'disconnecting')",
+          "command": "vscode-spring-boot.live.hide.active",
+          "group": "Spring Boot"
         }
       ],
       "debug/callstack/context": [
@@ -5398,6 +7895,101 @@
           "command": "java.classpathConfiguration",
           "group": "overflow_30@20",
           "when": "view == javaProjectExplorer"
+        },
+        {
+          "command": "vscode-spring-boot.structure.includeDependencies",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.includeDependencies",
+          "group": "navigation@2"
+        },
+        {
+          "command": "vscode-spring-boot.structure.excludeDependencies",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && vscode-spring-boot.structure.includeDependencies",
+          "group": "navigation@2"
+        },
+        {
+          "command": "vscode-spring-boot.structure.highlightChanges",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.highlightChanges",
+          "group": "navigation@3"
+        },
+        {
+          "command": "vscode-spring-boot.structure.stopHighlightingChanges",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && vscode-spring-boot.structure.highlightChanges",
+          "group": "navigation@3"
+        },
+        {
+          "command": "vscode-spring-boot.structure.hideUnchangedNodes",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && !vscode-spring-boot.structure.hideUnchanged",
+          "group": "navigation@4"
+        },
+        {
+          "command": "vscode-spring-boot.structure.showAllNodes",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring && vscode-spring-boot.structure.hideUnchanged",
+          "group": "navigation@4"
+        },
+        {
+          "command": "vscode-spring-boot.structure.refresh",
+          "when": "vscode-spring-boot.ls.started && view == explorer.spring",
+          "group": "navigation@5"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.run-multiple",
+          "when": "view == spring.apps",
+          "group": "navigation@2"
+        },
+        {
+          "command": "spring-boot-dashboard.localapp.stop-multiple",
+          "when": "view == spring.apps",
+          "group": "navigation@3"
+        },
+        {
+          "command": "spring-boot-dashboard.refresh",
+          "when": "view == spring.apps",
+          "group": "navigation@5"
+        },
+        {
+          "command": "spring.dashboard.mapping.showDefined",
+          "when": "view == spring.mappings && spring.mappings:showMode != defined && spring.mappings:hasLiveProcess == true",
+          "group": "navigation@5"
+        },
+        {
+          "command": "spring.dashboard.mapping.showAll",
+          "when": "view == spring.mappings && spring.mappings:showMode != all && spring.mappings:hasLiveProcess == true",
+          "group": "navigation@8"
+        },
+        {
+          "command": "spring.dashboard.bean.showDefined",
+          "when": "view == spring.beans && spring.beans:showMode != defined && spring.beans:hasLiveProcess == true",
+          "group": "navigation@5"
+        },
+        {
+          "command": "spring.dashboard.bean.showAll",
+          "when": "view == spring.beans && spring.beans:showMode != all && spring.beans:hasLiveProcess == true",
+          "group": "navigation@8"
+        },
+        {
+          "command": "spring.dashboard.bean.showDependencies",
+          "when": "view == references-view.tree && reference-list.hasResult && reference-list.source == beanHierarchy && beanHierarchy:direction != dependencies",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spring.dashboard.bean.showInjectedInto",
+          "when": "view == references-view.tree && reference-list.hasResult && reference-list.source == beanHierarchy && beanHierarchy:direction != injectedInto",
+          "group": "navigation@1"
+        },
+        {
+          "command": "spring.beans.find",
+          "when": "view == spring.beans",
+          "group": "navigation@0"
+        },
+        {
+          "command": "spring.mappings.find",
+          "when": "view == spring.mappings",
+          "group": "navigation@0"
+        },
+        {
+          "command": "spring.properties.find",
+          "when": "view == spring.properties",
+          "group": "navigation@0"
         }
       ],
       "javaProject.maven": [
@@ -5643,7 +8235,12 @@
       "modules/test/server/org.opentest4j_1.3.0.jar",
       "modules/maven/server/com.microsoft.java.maven.plugin-0.39.0.jar",
       "modules/gradle/server/com.microsoft.gradle.bs.importer-0.5.4.jar",
-      "modules/project/server/com.microsoft.jdtls.ext.core-0.24.1.jar"
+      "modules/project/server/com.microsoft.jdtls.ext.core-0.24.1.jar",
+      "modules/spring/server/io.projectreactor.reactor-core.jar",
+      "modules/spring/server/jdt-ls-commons.jar",
+      "modules/spring/server/jdt-ls-extension.jar",
+      "modules/spring/server/org.reactivestreams.reactive-streams.jar",
+      "modules/spring/server/sts-gradle-tooling.jar"
     ],
     "debuggers": [
       {
@@ -6545,7 +9142,7 @@
           "name": "Maven",
           "when": "workbenchState == empty || vscode-maven:activated",
           "contextualTitle": "Maven",
-          "icon": "resources/icons/dark/project.svg"
+          "icon": "modules/maven/resources/icons/dark/project.svg"
         },
         {
           "id": "javaProjectExplorer",
@@ -6553,6 +9150,13 @@
           "contextualTitle": "Java Projects",
           "icon": "$(project)",
           "when": "java:projectManagerActivated"
+        },
+        {
+          "id": "explorer.spring",
+          "name": "Logical Structure",
+          "when": "vscode-spring-boot.ls.started",
+          "contextualTitle": "Logical Structure",
+          "icon": "modules/spring/spring-boot-logo.png"
         }
       ],
       "gradleContainerView": [
@@ -6577,6 +9181,45 @@
           "name": "Gradle Daemons",
           "when": "gradle:activated",
           "visibility": "collapsed"
+        }
+      ],
+      "spring": [
+        {
+          "id": "spring.apps",
+          "name": "Apps",
+          "when": "java:serverMode || workbenchState==empty",
+          "contextualTitle": "Spring",
+          "icon": "modules/spring-dashboard/resources/logo.png"
+        },
+        {
+          "id": "spring.beans",
+          "name": "Beans",
+          "when": "java:serverMode || workbenchState==empty",
+          "contextualTitle": "Spring",
+          "icon": "modules/spring-dashboard/resources/logo.png"
+        },
+        {
+          "id": "spring.mappings",
+          "name": "Endpoint Mappings",
+          "when": "java:serverMode || workbenchState==empty",
+          "contextualTitle": "Spring",
+          "icon": "modules/spring-dashboard/resources/logo.png"
+        },
+        {
+          "id": "spring.properties",
+          "name": "Properties",
+          "when": "java:serverMode && spring:hasLiveProcess == true",
+          "contextualTitle": "Spring",
+          "type": "tree",
+          "icon": "modules/spring-dashboard/resources/logo.png"
+        },
+        {
+          "id": "spring.memoryView",
+          "name": "Memory",
+          "when": "java:serverMode && spring:hasLiveProcess == true",
+          "contextualTitle": "Spring",
+          "type": "webview",
+          "icon": "modules/spring-dashboard/resources/logo.png"
         }
       ]
     },
@@ -6631,6 +9274,11 @@
           "id": "gradleContainerView",
           "title": "Gradle",
           "icon": "modules/gradle/resources/icon-transparency.png"
+        },
+        {
+          "id": "spring",
+          "icon": "modules/spring-dashboard/resources/logo.png",
+          "title": "Spring Boot Dashboard"
         }
       ]
     },
@@ -6929,8 +9577,61 @@
             "when": "isMac"
           }
         ]
+      },
+      {
+        "id": "springBootWelcome",
+        "title": "Getting Started with Spring Boot in VS Code",
+        "description": "An Overview of the Spring Tools in VS Code to get started and to work with existing Spring Boot projects in VS Code",
+        "primary": true,
+        "steps": [
+          {
+            "id": "new-project-using-initializr",
+            "title": "Start with a Spring Boot project",
+            "description": "The easiest way to create new Spring Boot projects in VS Code is to use the Spring Initializr integration. Open the command palette, search for __Spring Initializr__ and create a new project from there.\n[Create New Project](command:spring.initializr.maven-project)\nYou can also start with a sample project to try the full features. Below button helps you try the [Spring PetClinic](https://github.com/spring-projects/spring-petclinic) sample project with one-click.\n[Open Sample Project](command:git.clone?%5B%22https%3A%2F%2Fgithub.com%2Fspring-projects%2Fspring-petclinic%22%5D)",
+            "media": {
+              "svg": "modules/spring-help/walkthroughs/spring-initializr-integration.svg",
+              "altText": "Create a new Maven-based Spring Boot project"
+            }
+          },
+          {
+            "id": "explore-your-spring-projects",
+            "title": "Explore your projects",
+            "description": "The Spring Tools in your VS Code installation contribute Spring-specific symbols to help you navigate your projects. All the symbols start with `@`.\nYou can navigate to the symbols using the [Outline View](command:outline.focus) of the current file, or globally via [Go to Symbol in Workspace...](command:workbench.action.quickOpen?%5B%22%23%40%22%5D).\nSome of the symbols are also shown as part of the Spring Boot Dashboard perspective, like all your Spring bean definitions and Spring MVC request mappings.\n[Reveal in Spring Boot Dashboard](command:spring.apps.focus)",
+            "media": {
+              "svg": "modules/spring-help/walkthroughs/spring-symbols-navigation.svg",
+              "altText": "Go to Symbol in Workspace..."
+            }
+          },
+          {
+            "id": "run-your-spring-projects",
+            "title": "Run your projects",
+            "description": "Running your projects by clicking $(play) button in Spring Boot dashboard. Or you can open any Java source file from your project and press F5.\nFor advanced configurations, you can [switch to Run and Debug view](command:workbench.view.debug) of VS Code and start the app there.\n[Run Your Project](command:workbench.action.debug.start)",
+            "media": {
+              "svg": "modules/spring-help/walkthroughs/spring-run-app.svg",
+              "altText": "Run your Spring Boot app"
+            }
+          },
+          {
+            "id": "live-information-for-your-running-spring-app",
+            "title": "View live information from your running application",
+            "description": "A unique feature of the Spring Tools is the ability to vizualize live data from your running app inplace with the source code of the **running** application.\nTo view the live information, start your project from the [dashboard](command:spring.apps.focus) first.\n[Show Live Beans](command:spring.beans.focus)\n[Show Live Mappings](command:spring.mappings.focus)",
+            "media": {
+              "svg": "modules/spring-help/walkthroughs/live-information.svg",
+              "altText": "Show Live Information"
+            }
+          }
+        ]
       }
-    ]
+    ],
+    "icons": {
+      "spring-bean": {
+        "description": "bean icon",
+        "default": {
+          "fontPath": "modules/spring-dashboard/resources/icons.woff",
+          "fontCharacter": "\\e900"
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",

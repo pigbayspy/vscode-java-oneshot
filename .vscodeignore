@@ -30,6 +30,9 @@ modules/test/out/**
 modules/maven/out/**
 modules/gradle/out/**
 modules/project/out/**
+modules/spring-initializr/out/**
+modules/spring-dashboard/out/**
+modules/spring/commons-vscode/**
 !modules/help/out/**
 !modules/language/dist/**
 !modules/debug/dist/**
@@ -37,6 +40,11 @@ modules/project/out/**
 !modules/maven/dist/**
 !modules/gradle/dist/**
 !modules/project/dist/**
+!modules/spring/dist/**
+!modules/spring-initializr/dist/**
+!modules/spring-dashboard/dist/**
+!modules/spring/language-server/**
+!modules/spring-dashboard/lib/java-extension.jar
 !modules/gradle/lib/**
 modules/test/server/org.eclipse.jdt.junit.core_*.jar
 modules/test/server/org.eclipse.jdt.junit.runtime_*.jar

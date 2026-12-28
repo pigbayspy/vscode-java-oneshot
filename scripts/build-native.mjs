@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmSync,
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
@@ -22,7 +23,7 @@ const isWindows = process.platform === 'win32';
 const onlyArg = process.argv.find((arg) => arg.startsWith('--only='));
 const selected = onlyArg
   ? onlyArg.slice('--only='.length).split(',').filter(Boolean)
-  : ['jdtls', 'debug', 'test', 'maven', 'project', 'gradle-proto', 'gradle-build-server', 'gradle-services', 'gradle-importer'];
+  : ['jdtls', 'debug', 'test', 'maven', 'project', 'gradle-proto', 'gradle-build-server', 'gradle-services', 'gradle-importer', 'spring', 'spring-dashboard'];
 const selectedSet = new Set(selected);
 
 const localJdk = readdirSync(path.join(root, '.toolchain'), { withFileTypes: true })
@@ -36,6 +37,7 @@ const env = {
   JAVA_HOME: javaHome,
   PATH: `${path.join(javaHome, 'bin')}${path.delimiter}${process.env.PATH ?? ''}`,
   GRADLE_USER_HOME: gradleHome,
+  GRADLE_OPTS: `${process.env.GRADLE_OPTS ?? ''} -Dmaven.repo.local="${mavenRepo}"`,
   MAVEN_USER_HOME: mavenRepo,
   MAVEN_OPTS: `${process.env.MAVEN_OPTS ?? ''} -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=0 -DentityExpansionLimit=0`,
 };
@@ -53,7 +55,7 @@ function run(command, args, cwd) {
 }
 
 function maven(project, goals = ['clean', 'package']) {
-  if (!project.endsWith('jdtls') && !existsSync(jdtRepository)) {
+  if (!project.endsWith('jdtls') && project !== 'spring-dashboard' && !existsSync(jdtRepository)) {
     throw new Error('Build jdtls first: the local p2 repository is missing.');
   }
   const cwd = path.join(native, project);
@@ -114,6 +116,25 @@ function server(moduleName) {
   return ensure(path.join(root, 'modules', moduleName, 'server'));
 }
 
+function walkFiles(directory) {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(directory, entry.name);
+    return entry.isDirectory() ? walkFiles(file) : [file];
+  });
+}
+
+function copySingleJar(sourceDirectory, destination, fixedName) {
+  const jars = readdirSync(sourceDirectory)
+    .filter((file) => file.endsWith('.jar') && !file.endsWith('-sources.jar'));
+  if (jars.length !== 1) {
+    throw new Error(`Expected one JAR in ${sourceDirectory}, found ${jars.length}: ${jars.join(', ')}`);
+  }
+  const output = path.join(destination, fixedName);
+  copyFileSync(path.join(sourceDirectory, jars[0]), output);
+  return output;
+}
+
 function extractJdtls() {
   const distro = path.join(native, 'jdtls', 'org.eclipse.jdt.ls.product', 'distro');
   const archives = readdirSync(distro).filter((file) => file.endsWith('.tar.gz'));
@@ -163,12 +184,47 @@ function collectTestPlugin() {
   return fixedRunner;
 }
 
+function collectSpring() {
+  const base = path.join(native, 'spring');
+  const target = path.join(base, 'spring-boot-language-server', 'target');
+  const executableJars = readdirSync(target).filter((file) => file.endsWith('-exec.jar'));
+  if (executableJars.length !== 1) {
+    throw new Error(`Expected one Spring Boot LS executable JAR, found ${executableJars.length}`);
+  }
+  const languageServer = path.join(root, 'modules', 'spring', 'language-server');
+  rmSync(languageServer, { recursive: true, force: true });
+  ensure(languageServer);
+  run(path.join(javaHome, 'bin', isWindows ? 'java.exe' : 'java'), [
+    '-Djarmode=tools',
+    '-jar', path.join(target, executableJars[0]),
+    'extract', '--destination', languageServer,
+  ], target);
+  run(path.join(javaHome, 'bin', isWindows ? 'java.exe' : 'java'), [
+    path.join(root, 'scripts', 'RemoveJarSignatures.java'), languageServer,
+  ], root);
+
+  const output = server('spring');
+  rmSync(output, { recursive: true, force: true });
+  ensure(output);
+  const jdt = path.join(base, 'jdt-ls-extension');
+  copySingleJar(path.join(jdt, 'org.springframework.tooling.jdt.ls.commons', 'target'), output, 'jdt-ls-commons.jar');
+  copySingleJar(path.join(jdt, 'org.springframework.tooling.jdt.ls.extension', 'target'), output, 'jdt-ls-extension.jar');
+  copySingleJar(path.join(jdt, 'org.springframework.tooling.gradle', 'target'), output, 'sts-gradle-tooling.jar');
+  const dependencies = path.join(jdt, 'org.springframework.tooling.jdt.ls.commons', 'target', 'dependencies');
+  for (const file of ['io.projectreactor.reactor-core.jar', 'org.reactivestreams.reactive-streams.jar']) {
+    const source = path.join(dependencies, file);
+    if (!existsSync(source)) throw new Error(`Missing Spring JDT LS dependency: ${source}`);
+    copyFileSync(source, path.join(output, file));
+  }
+  return walkFiles(languageServer);
+}
+
 function updateManifest() {
   const manifestPath = path.join(root, 'package.json');
   const currentManifestText = readFileSync(manifestPath, 'utf8');
   const manifest = JSON.parse(currentManifestText);
   const plugins = [];
-  const moduleNames = ['debug', 'test', 'maven', 'gradle', 'project'];
+  const moduleNames = ['debug', 'test', 'maven', 'gradle', 'project', 'spring'];
   if (!moduleNames.every((moduleName) => existsSync(path.join(root, 'modules', moduleName, 'server')))) {
     console.log('Skipped javaExtensions update until every native module server exists.');
     return;
@@ -204,6 +260,8 @@ function writeArtifactManifest(extraFiles) {
     ...manifest.contributes.javaExtensions.map((file) => path.join(root, file)),
     path.join(root, 'modules', 'test', 'server', 'com.microsoft.java.test.runner-jar-with-dependencies.jar'),
     path.join(root, 'modules', 'test', 'server', 'jacocoagent.jar'),
+    ...walkFiles(path.join(root, 'modules', 'spring', 'language-server')),
+    path.join(root, 'modules', 'spring-dashboard', 'lib', 'java-extension.jar'),
   ].filter((file, index, all) => existsSync(file) && all.indexOf(file) === index);
   const artifacts = Object.fromEntries(files.sort().map((file) => [
     path.relative(root, file).replaceAll('\\', '/'),
@@ -272,6 +330,23 @@ if (selectedSet.has('gradle-importer')) {
   maven(path.join('gradle', 'extension', 'jdtls.ext'));
   copyMatching(path.join(native, 'gradle', 'extension', 'jdtls.ext', 'com.microsoft.gradle.bs.importer', 'target'), server('gradle'),
     (file) => /^com\.microsoft\.gradle\.bs\.importer-.*\.jar$/.test(file) && !file.endsWith('-sources.jar'));
+}
+if (selectedSet.has('spring')) {
+  maven('spring', [
+    '-pl', 'spring-boot-language-server,sts-gradle-model-plugin,:org.springframework.tooling.gradle,:org.springframework.tooling.jdt.ls.extension,:org.springframework.tooling.jdt.ls.commons',
+    '-am', 'clean', 'install',
+  ]);
+  extraFiles.push(...collectSpring());
+}
+if (selectedSet.has('spring-dashboard')) {
+  maven('spring-dashboard');
+  const target = path.join(native, 'spring-dashboard', 'target');
+  const jars = readdirSync(target).filter((file) => file.endsWith('.jar'));
+  if (jars.length !== 1) throw new Error(`Expected one Dashboard JAR, found ${jars.length}`);
+  const output = path.join(root, 'modules', 'spring-dashboard', 'lib', 'java-extension.jar');
+  ensure(path.dirname(output));
+  copyFileSync(path.join(target, jars[0]), output);
+  extraFiles.push(output);
 }
 updateManifest();
 writeArtifactManifest(extraFiles);

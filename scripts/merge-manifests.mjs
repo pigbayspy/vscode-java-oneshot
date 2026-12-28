@@ -7,7 +7,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = path.join(root, 'package.json');
 const currentManifestText = readFileSync(manifestPath, 'utf8');
 const currentManifest = JSON.parse(currentManifestText);
-const moduleNames = ['language', 'debug', 'test', 'maven', 'gradle', 'project', 'help'];
+const moduleNames = [
+  'language', 'debug', 'test', 'maven', 'gradle', 'project', 'help',
+  'spring', 'spring-initializr', 'spring-dashboard', 'spring-help',
+];
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const stable = (value) => JSON.stringify(value);
 
@@ -23,11 +26,12 @@ function localize(value, nls, moduleName) {
   if (typeof value !== 'string') {
     return value;
   }
+  const hasEncodedUri = /%[0-9A-Fa-f]{2}/.test(value);
   return value.replace(/%([^%\s]+)%/g, (match, key) => {
-    if (!(key in nls)) {
-      throw new Error(`Missing NLS key ${key} in ${moduleName}: ${match}`);
-    }
-    return nls[key];
+    if (key in nls) return nls[key];
+    // Percent-encoded command arguments (for example %5B and %22) are not NLS tokens.
+    if (hasEncodedUri) return match;
+    throw new Error(`Missing NLS key ${key} in ${moduleName}: ${match}`);
   });
 }
 
@@ -54,9 +58,21 @@ function rewriteResources(moduleName, key, contribution) {
     }
   } else if (key === 'commands') {
     for (const item of items) {
-      if (item.icon && typeof item.icon === 'object') {
+      if (typeof item.icon === 'string' && !item.icon.startsWith('$(')) {
+        item.icon = asset(moduleName, item.icon);
+      } else if (item.icon && typeof item.icon === 'object') {
         if (item.icon.light) item.icon.light = asset(moduleName, item.icon.light);
         if (item.icon.dark) item.icon.dark = asset(moduleName, item.icon.dark);
+      }
+    }
+  } else if (key === 'icons') {
+    for (const item of Object.values(items)) {
+      if (item.default?.fontPath) item.default.fontPath = asset(moduleName, item.default.fontPath);
+    }
+  } else if (key === 'views') {
+    for (const group of Object.values(items)) {
+      for (const item of group) {
+        if (item.icon) item.icon = asset(moduleName, item.icon);
       }
     }
   } else if (key === 'viewsContainers') {
@@ -113,7 +129,7 @@ const manifests = moduleNames.map((name) => ({
 const merged = {
   name: 'java-oneshot',
   displayName: 'Java OneShot',
-  description: 'All-in-one Java language, debugging, testing, Maven and Gradle support for VS Code.',
+  description: 'All-in-one Java and Spring Boot language, debugging, testing, Maven and Gradle support for VS Code.',
   version: '0.0.1',
   publisher: 'local',
   private: true,

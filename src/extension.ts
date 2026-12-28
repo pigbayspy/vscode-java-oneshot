@@ -23,6 +23,9 @@ const moduleDefinitions: ModuleDefinition[] = [
   { id: 'vscjava.vscode-java-debug', name: 'debug', bundle: '../modules/debug/dist/extension.js' },
   { id: 'vscjava.vscode-java-test', name: 'test', bundle: '../modules/test/dist/extension.bundle.js' },
   { id: 'vscjava.vscode-java-pack', name: 'help', bundle: '../modules/help/out/extension.js' },
+  { id: 'vmware.vscode-spring-boot', name: 'spring', bundle: '../modules/spring/dist/extension.js' },
+  { id: 'vscjava.vscode-spring-initializr', name: 'spring-initializr', bundle: '../modules/spring-initializr/dist/extension.js' },
+  { id: 'vscjava.vscode-spring-boot-dashboard', name: 'spring-dashboard', bundle: '../modules/spring-dashboard/dist/extension.js' },
 ];
 
 const activeModules = new Map<string, ExtensionModule>();

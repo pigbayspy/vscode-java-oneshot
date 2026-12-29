@@ -183,7 +183,7 @@ export async function activate(context: ExtensionContext): Promise<ExtensionAPI>
 	cleanJavaWorkspaceStorage();
 
 	if (!startedFromSources()) { // Dev mode: version may not match package.json, deleting the in-use folder
-		await cleanOldGlobalStorage(context);
+		void cleanOldGlobalStorage(context);
 	}
 
 	// https://github.com/redhat-developer/vscode-java/issues/3484
@@ -1331,22 +1331,31 @@ async function cleanJavaWorkspaceStorage() {
 }
 
 async function cleanOldGlobalStorage(context: ExtensionContext) {
-	const currentVersion = getVersion(context);
-	const globalStoragePath = context.globalStorageUri?.fsPath;
+	// Best-effort cleanup: a locked or unreadable old folder must never abort language activation.
+	try {
+		const currentVersion = getVersion(context);
+		const globalStoragePath = context.globalStorageUri?.fsPath;
 
-	ensureExists(globalStoragePath);
+		ensureExists(globalStoragePath);
 
-	// Only remove old JDT LS version directories; other modules share the storage root.
-	const files = await fs.promises.readdir(globalStoragePath);
-	await Promise.all(files.map(async (file) => {
-		const currentPath = path.join(globalStoragePath, file);
-		const stat = await fs.promises.stat(currentPath);
+		// Only remove old JDT LS version directories; other modules share the storage root.
+		const files = await fs.promises.readdir(globalStoragePath);
+		await Promise.all(files.map(async (file) => {
+			const currentPath = path.join(globalStoragePath, file);
+			try {
+				const stat = await fs.promises.stat(currentPath);
 
-		if (stat.isDirectory() && file !== currentVersion && isJavaLanguageServerVersionDirectory(file)) {
-			logger.info(`Removing old JDT LS folder in globalStorage : ${file}`);
-			deleteDirectory(currentPath);
-		}
-	}));
+				if (stat.isDirectory() && file !== currentVersion && isJavaLanguageServerVersionDirectory(file)) {
+					logger.info(`Removing old JDT LS folder in globalStorage : ${file}`);
+					deleteDirectory(currentPath);
+				}
+			} catch (error) {
+				logger.warn(`Failed to clean old JDT LS folder in globalStorage : ${file} - ${error}`);
+			}
+		}));
+	} catch (error) {
+		logger.warn(`Failed to clean old JDT LS folders in globalStorage : ${error}`);
+	}
 }
 
 export function registerCodeCompletionTelemetryListener() {

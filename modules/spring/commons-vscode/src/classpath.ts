@@ -1,7 +1,8 @@
 'use strict';
 
 import { commands } from 'vscode';
-import { getService } from '../../../shared/services';
+import { getRequiredServiceApi } from '../../../shared/services';
+import type { LanguageServiceApi } from '../../../shared/services';
 import { RequestType } from 'vscode-languageclient';
 import { LanguageClient } from 'vscode-languageclient/node';
 
@@ -10,11 +11,11 @@ const CMD_STS_ENABLE_CLASSPATH_LISTENER = 'sts.vscode-spring-boot.enableClasspat
 
 export function registerClasspathService(client : LanguageClient) : void {
 
-    const javaApi = getService('language').api;
+    const javaApi = getRequiredServiceApi<LanguageServiceApi>('language');
 
     const addRequest = new RequestType<ClasspathListenerParams, ClasspathListenerResponse, void>("sts/addClasspathListener");
     client.onRequest(addRequest, async (params: ClasspathListenerParams) => {
-        if (javaApi?.serverMode === 'LightWeight') {
+        if (javaApi.serverMode === 'LightWeight') {
             throw new Error('Classpath listener not supported while Java Language Server is in LightWeight mode');
         }
         return <ClasspathListenerResponse> await commands.executeCommand("java.execute.workspaceCommand", "sts.java.addClasspathListener", params.callbackCommandId);

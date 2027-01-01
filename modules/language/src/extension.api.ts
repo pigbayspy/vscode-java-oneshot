@@ -4,6 +4,7 @@ import { RequirementsData } from './requirements';
 import { TextDocumentPositionParams } from 'vscode-languageclient';
 import { CancellationToken, Command, ProviderResult, Uri, Event } from 'vscode';
 import { ServerMode } from './settings';
+import type { LanguageServiceApi } from '../../shared/services';
 
 export type ProvideHoverCommandFn = (params: TextDocumentPositionParams, token: CancellationToken) => ProviderResult<Command[] | undefined>;
 export type RegisterHoverCommand = (callback: ProvideHoverCommandFn) => void;
@@ -113,7 +114,7 @@ export interface SourceInvalidatedEvent {
 
 export const extensionApiVersion = '0.14';
 
-export interface ExtensionAPI {
+export interface ExtensionAPI extends LanguageServiceApi {
 	readonly apiVersion: string;
 	readonly javaRequirement: RequirementsData;
 	status: ClientStatus;

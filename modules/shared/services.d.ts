@@ -1,3 +1,13 @@
+export interface LanguageServiceApi {
+  readonly javaRequirement: {
+    readonly tooling_jre: string | undefined;
+  };
+  serverMode: string;
+  readonly onDidServerModeChange: (
+    listener: (mode: string) => unknown,
+  ) => { dispose(): unknown };
+}
+
 export type ServiceName =
   | 'language'
   | 'project'
@@ -20,3 +30,4 @@ export interface ServiceHandle<T = any> {
 }
 
 export function getService<T = any>(name: ServiceName): ServiceHandle<T>;
+export function getRequiredServiceApi<T = any>(name: ServiceName): T;

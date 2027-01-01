@@ -180,6 +180,66 @@ assert.ok(
   'Services must share the real Java OneShot extension identity instead of synthetic Extension objects',
 );
 
+const springLaunchUtil = readFileSync(
+  path.join(root, 'modules', 'spring', 'commons-vscode', 'src', 'launch-util.ts'),
+  'utf8',
+);
+for (const settingRead of [
+  "javaConfig.get<string>('jdt.ls.java.home')",
+  "'configuration.runtimes'",
+  "javaConfig.get<string>('home')",
+]) {
+  assert.ok(springLaunchUtil.includes(settingRead), `Spring JVM discovery must read ${settingRead}`);
+}
+assert.ok(
+  !springLaunchUtil.includes("Couldn't locate java in $JAVA_HOME or $PATH"),
+  'Missing JVMs must throw instead of showing a module-local popup and returning an empty client',
+);
+assert.ok(
+  !springLaunchUtil.includes('window.showErrorMessage("Error trying to find JVM:'),
+  'JVM discovery errors must be reported once by the root extension',
+);
+assert.ok(
+  springLaunchUtil.includes("throw new Error(\"Couldn't locate a Java runtime"),
+  'Missing JVMs must abort Spring activation before a client is constructed',
+);
+const javaHomeResolution = springLaunchUtil.slice(
+  springLaunchUtil.indexOf('const javaHome ='),
+  springLaunchUtil.indexOf('let jvm: JVM;'),
+);
+assert.ok(
+  javaHomeResolution.indexOf('getSpringUserDefinedJavaHome') < javaHomeResolution.indexOf('getJdtUserDefinedJavaHome')
+    && javaHomeResolution.indexOf('getJdtUserDefinedJavaHome') < javaHomeResolution.indexOf('findJdtEmbeddedJRE'),
+  'Explicit user Java settings must take precedence over the embedded runtime',
+);
+
+const outputChannelNames = new Map([
+  ['modules/language/src/extension.ts', 'Java OneShot: Language'],
+  ['modules/language/src/standardLanguageClient.ts', 'Java OneShot: Language'],
+  ['modules/language/src/syntaxLanguageClient.ts', 'Java OneShot: Language (Syntax Server)'],
+  ['modules/maven/src/mavenOutputChannel.ts', 'Java OneShot: Maven'],
+  ['modules/maven/src/explorer/model/MavenProject.ts', 'Java OneShot: Maven'],
+  ['modules/gradle/src/Extension.ts', 'Java OneShot: Gradle'],
+  ['modules/gradle/src/bs/BuildServerController.ts', 'Java OneShot: Gradle Build Server (Build)'],
+  ['modules/gradle/src/server/GradleServer.ts', 'Java OneShot: Gradle'],
+  ['modules/spring/lib/copilot/index.ts', 'Java OneShot: Spring AI'],
+  ['modules/spring/commons-vscode/src/launch-util.ts', 'Java OneShot: Spring Language Server'],
+  ['modules/test/src/provider/testSourceProvider.ts', 'Java OneShot: Test Source'],
+  ['modules/help/src/daemon/clientLog/logWatcher.ts', 'The Java OneShot: Language server crashed and will restart.'],
+]);
+for (const [relativeFile, channelName] of outputChannelNames) {
+  const source = readFileSync(path.join(root, ...relativeFile.split('/')), 'utf8');
+  assert.ok(source.includes(channelName), `${relativeFile} must use ${channelName}`);
+}
+const gradleBuildServerSource = readFileSync(
+  path.join(root, 'modules', 'gradle', 'src', 'bs', 'BuildServerController.ts'),
+  'utf8',
+);
+assert.ok(
+  gradleBuildServerSource.includes('Java OneShot: Gradle Build Server (Log)'),
+  'Gradle build server log output must use the unified display name',
+);
+
 const manifest = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert.equal(manifest.extensionDependencies, undefined, 'The merged extension must not declare extensionDependencies');
 assert.equal(manifest.extensionPack, undefined, 'The merged extension must not declare extensionPack');

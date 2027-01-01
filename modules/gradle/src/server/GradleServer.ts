@@ -346,7 +346,7 @@ export class GradleServer {
         const tailPreview = this.stderrTail.slice(-STDERR_TAIL_PREVIEW_LINES).join(" | ");
         const detail = tailPreview
             ? `Last output: ${tailPreview}`
-            : `See the "Gradle for Java" output channel for details.`;
+            : `See the "Java OneShot: Gradle" output channel for details.`;
         const message = `Gradle server ${reason}. ${detail} ${RELOAD_HINT}`;
         const selection = await vscode.window.showWarningMessage(message, VIEW_LOG_ACTION);
         if (selection === VIEW_LOG_ACTION) {

@@ -1,7 +1,7 @@
 import { commands, extensions, lm, window, workspace, LogOutputChannel, env, ExtensionContext } from "vscode";
 
 export const REQUIRED_EXTENSION = 'github.copilot-chat';
-export const logger: LogOutputChannel = window.createOutputChannel("Spring Boot AI assistant", { log: true });
+export const logger: LogOutputChannel = window.createOutputChannel("Java OneShot: Spring AI", { log: true });
 
 export function registerQueryExplainCommand(context: ExtensionContext): void {
     context.subscriptions.push(commands.registerCommand('vscode-spring-boot.query.explain', async (userPrompt) => {

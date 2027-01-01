@@ -35,8 +35,8 @@ export class BuildServerController implements Disposable {
     private readonly refreshGeneratedSourcesTimers = new Map<string, NodeJS.Timeout>();
 
     public constructor(readonly context: ExtensionContext) {
-        this.buildOutputChannel = window.createOutputChannel("Build Server for Gradle (Build)", "gradle-build");
-        this.logOutputChannel = window.createOutputChannel("Build Server for Gradle (Log)");
+        this.buildOutputChannel = window.createOutputChannel("Java OneShot: Gradle Build Server (Build)", "gradle-build");
+        this.logOutputChannel = window.createOutputChannel("Java OneShot: Gradle Build Server (Log)");
         this.disposable = Disposable.from(
             this.buildOutputChannel,
             languages.registerDocumentLinkProvider(

@@ -70,7 +70,7 @@ export class Extension {
     private recentTerminal: vscode.Terminal | undefined;
     private readonly buildServerController: BuildServerController;
     public constructor(private readonly context: vscode.ExtensionContext) {
-        const loggingChannel = vscode.window.createOutputChannel("Gradle for Java");
+        const loggingChannel = vscode.window.createOutputChannel("Java OneShot: Gradle");
         logger.setLoggingChannel(loggingChannel);
 
         const serverLogger = new Logger("gradle-server");

@@ -126,16 +126,38 @@ async function getSpringUserDefinedJavaHome(wsOpts : WorkspaceConfiguration, log
 }
 
 async function getJdtUserDefinedJavaHome(log: OutputChannel): Promise<string> {
-    let javaHome: string = workspace.getConfiguration('java')?.get('home');
-    if (!javaHome) {
-        log.appendLine('"java.home" setting not specified or empty value');
-    } else if (!await fileExists(javaHome)) {
-        log.appendLine('"java.home" points to folder that does NOT exist: ' + javaHome);
-        javaHome = null;
-    } else {
-        log.appendLine('Trying to use "java.home" value: ' + javaHome);
+    const javaConfig = workspace.getConfiguration('java');
+    const configuredRuntimes = javaConfig.get<Array<{ name?: string; path?: string; default?: boolean }>>('configuration.runtimes');
+    const runtimes = Array.isArray(configuredRuntimes) ? configuredRuntimes : [];
+    const selectedRuntime = runtimes.find(runtime => runtime.default && runtime.path)
+        || runtimes.find(runtime => runtime.path);
+    const candidates: Array<{ setting: string; javaHome?: string; runtimeName?: string }> = [
+        { setting: 'jdt.ls.java.home', javaHome: javaConfig.get<string>('jdt.ls.java.home') }
+    ];
+    if (selectedRuntime) {
+        candidates.push({
+            setting: 'configuration.runtimes',
+            javaHome: selectedRuntime.path,
+            runtimeName: selectedRuntime.name
+        });
     }
-    return javaHome;
+    candidates.push({ setting: 'home', javaHome: javaConfig.get<string>('home') });
+
+    for (const candidate of candidates) {
+        const settingName = `java.${candidate.setting}`;
+        if (!candidate.javaHome) {
+            log.appendLine(`"${settingName}" setting not specified or empty value`);
+            continue;
+        }
+        if (!await fileExists(candidate.javaHome)) {
+            log.appendLine(`"${settingName}" points to folder that does NOT exist: ${candidate.javaHome}`);
+            continue;
+        }
+        const runtimeDescription = candidate.runtimeName ? ` (${candidate.runtimeName})` : '';
+        log.appendLine(`Trying to use "${settingName}" value${runtimeDescription}: ${candidate.javaHome}`);
+        return candidate.javaHome;
+    }
+    return null;
 }
 
 async function findJdtEmbeddedJRE(): Promise<string | undefined> {
@@ -165,7 +187,7 @@ function addCdsArgs(vmArgs: string[], cdsResult?: CdsResult): void {
 export async function activate(options: ActivatorOptions, context: ExtensionContext): Promise<LanguageClient> {
     const clientOptions = options.clientOptions;
 
-    const outputChannelName = options.extensionId + "-debug-log";
+    const outputChannelName = "Java OneShot: Spring Language Server";
     clientOptions.outputChannel = window.createOutputChannel(outputChannelName);
     clientOptions.outputChannelName = outputChannelName;
     clientOptions.outputChannel.appendLine("Activating '" + options.extensionId + "' extension");
@@ -178,20 +200,19 @@ export async function activate(options: ActivatorOptions, context: ExtensionCont
     const findJRE = options.preferJdk ? findJdk : findJvm;
 
     const javaHome = await getSpringUserDefinedJavaHome(options.workspaceOptions, clientOptions.outputChannel)
-        || await findJdtEmbeddedJRE()
-        || await getJdtUserDefinedJavaHome(clientOptions.outputChannel);
+        || await getJdtUserDefinedJavaHome(clientOptions.outputChannel)
+        || await findJdtEmbeddedJRE();
 
     let jvm: JVM;
     try {
         jvm = await findJRE(javaHome, msg => clientOptions.outputChannel.appendLine(msg));
     } catch (error) {
-        window.showErrorMessage("Error trying to find JVM: " + error);
+        clientOptions.outputChannel.appendLine("Error trying to find JVM: " + error);
         throw error;
     }
 
     if (!jvm) {
-        window.showErrorMessage("Couldn't locate java in $JAVA_HOME or $PATH");
-        return;
+        throw new Error("Couldn't locate a Java runtime in the configured Java homes, embedded runtime, $JAVA_HOME or $PATH. Configure \"spring-boot.ls.java.home\" or \"java.jdt.ls.java.home\" to a JDK installation.");
     }
 
     clientOptions.outputChannel.appendLine("Found java executable: " + jvm.getJavaExecutable());

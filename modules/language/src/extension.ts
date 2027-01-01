@@ -50,7 +50,7 @@ import { JavaRuntimes } from './javaRuntimes';
 const syntaxClient: SyntaxLanguageClient = new SyntaxLanguageClient();
 const standardClient: StandardLanguageClient = new StandardLanguageClient();
 const jdtEventEmitter = new EventEmitter<Uri>();
-const extensionName = 'Language Support for Java';
+const extensionName = 'Java OneShot: Language';
 let storagePath: string;
 let clientLogFile: string;
 let standardServerStart: Promise<LanguageClient | undefined> | undefined;

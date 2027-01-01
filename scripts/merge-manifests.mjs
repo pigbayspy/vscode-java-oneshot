@@ -130,7 +130,7 @@ const merged = {
   name: 'java-oneshot',
   displayName: 'Java OneShot',
   description: 'All-in-one Java and Spring Boot language, debugging, testing, Maven and Gradle support for VS Code.',
-  version: '0.0.1',
+  version: '0.0.2',
   publisher: 'local',
   private: true,
   icon: 'modules/help/logo.png',
@@ -160,7 +160,7 @@ const merged = {
   scripts: {
     'vscode:prepublish': 'npm run compile',
     compile: 'npm run compile:bootstrap && npm run compile:modules',
-    'compile:bootstrap': 'tsc -p ./',
+    'compile:bootstrap': 'node scripts/generate-build-info.mjs && tsc -p ./',
     'compile:modules': 'node scripts/build-modules.mjs',
     'build:native': 'node scripts/build-native.mjs',
     'check:manifest': 'node scripts/merge-manifests.mjs --check',

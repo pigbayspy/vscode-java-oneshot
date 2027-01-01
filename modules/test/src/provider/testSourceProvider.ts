@@ -201,7 +201,7 @@ export async function resolveAdditionalTestSourcePaths(
 }
 
 function logAdditionalTestSourceMessage(message: string): void {
-    additionalTestSourceOutputChannel ??= window.createOutputChannel('Test Runner for Java');
+    additionalTestSourceOutputChannel ??= window.createOutputChannel('Java OneShot: Test Source');
     additionalTestSourceOutputChannel.appendLine(message);
 }
 

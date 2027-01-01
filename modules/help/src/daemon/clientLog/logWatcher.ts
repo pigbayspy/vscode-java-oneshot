@@ -57,7 +57,7 @@ export class ClientLogWatcher {
                         info.error = missingJar;
                     }
 
-                    const crashLog = logs.find(log => log.message?.startsWith("The Language Support for Java server crashed and will restart."));
+                    const crashLog = logs.find(log => log.message?.startsWith("The Java OneShot: Language server crashed and will restart."));
                     info.crash = crashLog ? "true" : undefined;
 
                     sendInfo("", {

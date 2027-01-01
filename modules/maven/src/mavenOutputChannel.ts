@@ -4,7 +4,7 @@
 import * as vscode from "vscode";
 
 class MavenOutputChannel implements vscode.Disposable {
-    private readonly channel: vscode.OutputChannel = vscode.window.createOutputChannel("Maven for Java");
+    private readonly channel: vscode.OutputChannel = vscode.window.createOutputChannel("Java OneShot: Maven");
 
     public appendLine(message: string, title?: string): void {
         if (title) {

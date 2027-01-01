@@ -206,7 +206,7 @@ export class MavenProject implements ITreeItem {
                 throw error;
             }
             console.error(error);
-            throw new Error("Failed to calculate Effective POM. Please check output window 'Maven for Java' for more details.");
+            throw new Error("Failed to calculate Effective POM. Please check output window 'Java OneShot: Maven' for more details.");
         }
         return res;
     }

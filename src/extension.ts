@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { BUILD_TIMESTAMP, BUILD_VERSION } from './buildInfo';
 import { unwrapExtensionModule } from './moduleLoader';
 import {
   clearServices,
@@ -72,6 +73,9 @@ async function activateService(
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
   output = vscode.window.createOutputChannel('Java OneShot');
   context.subscriptions.push(output);
+  output.appendLine(`Java OneShot version: ${BUILD_VERSION}`);
+  output.appendLine(`Java OneShot build time: ${BUILD_TIMESTAMP}`);
+  output.appendLine(`Java OneShot extension path: ${context.extensionPath}`);
   prepareServices(context, serviceDefinitions);
 
   // Language is the shared foundation. Once it has settled, independent

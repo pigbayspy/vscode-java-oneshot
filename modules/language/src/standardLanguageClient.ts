@@ -41,7 +41,7 @@ import { ClientCodeActionProvider } from './clientCodeActionProvider';
 import { BuildFileSelector } from './buildFilesSelector';
 import { extendedOutlineQuickPick } from "./outline/extendedOutlineQuickPick";
 
-const extensionName = 'Language Support for Java';
+const extensionName = 'Java OneShot: Language';
 const GRADLE_CHECKSUM = "gradle/checksum/prompt";
 const GET_JDK = "Get the Java Development Kit";
 const USE_JAVA = "Use Java ";

@@ -17,7 +17,7 @@ import { DEBUG } from "./javaServerStarter";
 import { TracingLanguageClient } from "./TracingLanguageClient";
 import { commands } from "vscode";
 
-const extensionName = "Language Support for Java (Syntax Server)";
+const extensionName = "Java OneShot: Language (Syntax Server)";
 
 export class SyntaxLanguageClient {
 	private languageClient: LanguageClient;

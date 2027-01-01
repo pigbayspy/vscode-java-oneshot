@@ -10,6 +10,8 @@ import { ExtensionAPI } from "../types/sts-api";
 import * as lsp from "vscode-languageclient";
 import { getService } from "../../../shared/services";
 
+import type { LanguageServiceApi } from '../../../shared/services';
+
 const execFile = promisify(cp.execFile);
 
 export let stsApi: ExtensionAPI | undefined;
@@ -166,7 +168,7 @@ async function getMainClassFromPid(pid: string) {
 }
 
 async function getJreHome() {
-    return getService('language').api?.javaRequirement?.tooling_jre;
+    return getService<LanguageServiceApi>('language').api?.javaRequirement?.tooling_jre;
 }
 
 /**

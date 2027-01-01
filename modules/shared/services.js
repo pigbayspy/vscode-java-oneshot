@@ -33,4 +33,12 @@ function getService(name) {
   return record.service;
 }
 
-module.exports = { getService };
+function getRequiredServiceApi(name) {
+  const service = getService(name);
+  if (!service.active || !service.api) {
+    throw new Error(`Java OneShot service is not active or did not export an API: ${name}`);
+  }
+  return service.api;
+}
+
+module.exports = { getService, getRequiredServiceApi };

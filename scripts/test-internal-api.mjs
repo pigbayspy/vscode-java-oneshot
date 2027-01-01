@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(import.meta.url);
-const { getService } = require(path.join(root, 'modules', 'shared', 'services.js'));
+const { getService, getRequiredServiceApi } = require(path.join(root, 'modules', 'shared', 'services.js'));
 
 const registryKey = Symbol.for('java-oneshot.service-registry.v1');
 const records = new Map();
@@ -49,6 +49,7 @@ assert.equal(language.rootPath, '/extensions/java-oneshot/modules/language');
 assert.equal(language.manifest.version, '1.60.0');
 assert.equal(language.active, false);
 assert.equal(language.api, undefined);
+assert.throws(() => getRequiredServiceApi('language'), /Java OneShot service is not active or did not export an API: language/);
 assert.throws(() => getService('github.copilot'), /Java OneShot service is not registered: github.copilot/);
 
 let activated = false;
@@ -62,6 +63,7 @@ languageRecord.api = languageApi;
 languageRecord.active = true;
 resolveLanguage(languageApi);
 assert.strictEqual(await activation, languageApi);
+assert.strictEqual(getRequiredServiceApi('language'), languageApi);
 assert.equal(language.active, true);
 assert.strictEqual(language.api, languageApi);
 assert.equal(getService('test').active, true);
@@ -183,7 +185,7 @@ assert.equal(manifest.extensionDependencies, undefined, 'The merged extension mu
 assert.equal(manifest.extensionPack, undefined, 'The merged extension must not declare extensionPack');
 
 const telemetryModules = ['debug', 'test', 'maven', 'gradle', 'project', 'help', 'spring-initializr', 'spring-dashboard'];
-for (const moduleName of ['language', ...telemetryModules]) {
+for (const moduleName of ['language', 'spring', ...telemetryModules]) {
   const moduleManifest = JSON.parse(readFileSync(path.join(root, 'modules', moduleName, 'package.json'), 'utf8'));
   for (const key of ['aiKey', 'segmentWriteKey', 'segmentWriteKeyDebug']) {
     assert.equal(moduleManifest[key], undefined, `modules/${moduleName}/package.json must not declare ${key}`);
@@ -227,6 +229,18 @@ try {
   assert.equal(unwrapped.activate(), 'activated');
   const plainModule = { activate: () => 'plain' };
   assert.strictEqual(unwrapExtensionModule(plainModule), plainModule, 'Plain module objects must remain unchanged');
+  const mixedModule = {
+    activate: () => 'named',
+    deactivate: () => 'named-deactivated',
+    default: {
+      activate: () => 'default',
+      deactivate: () => 'default-deactivated',
+    },
+  };
+  const unwrappedMixed = unwrapExtensionModule(mixedModule);
+  assert.strictEqual(unwrappedMixed, mixedModule, 'Named activate exports must take precedence over default');
+  assert.equal(unwrappedMixed.activate(), 'named');
+  assert.equal(unwrappedMixed.deactivate(), 'named-deactivated', 'Named module lifecycle methods must be preserved');
 
   const originalLoad = Module._load;
   let prepareServices;

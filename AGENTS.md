@@ -46,7 +46,7 @@ Java OneShot 是内部使用的单 VS Code 扩展，扩展 ID 为 `local.java-on
 | Spring Initializr | `spring-initializr` |
 | Spring Boot Dashboard | `spring-dashboard` |
 
-内置服务之间必须使用 `modules/shared/services.js` 的 `getService(name)`，不得恢复为 `vscode.extensions.getExtension()`。服务句柄提供 `name`、`rootPath`、`manifest`、`ready`、`active` 和 `api`：等待激活使用 `await getService(name).ready`，读取同步状态使用 `active` 与 `api`，模块资源根目录使用 `rootPath`。
+内置服务之间必须使用 `modules/shared/services.js` 的服务访问器，不得恢复为 `vscode.extensions.getExtension()`。服务句柄提供 `name`、`rootPath`、`manifest`、`ready`、`active` 和 `api`：等待激活使用 `await getService(name).ready`，读取可降级的同步状态使用 `active` 与 `api`，必须已经激活且导出 API 的依赖使用 `getRequiredServiceApi(name)`，模块资源根目录使用 `rootPath`。`LanguageServiceApi` 是语言服务在 `services.d.ts` 中声明的共享契约，语言服务的 `ExtensionAPI` 必须继承它，消费者通过 `import type` 使用，避免跨 bundle 引入运行时代码。
 
 `prepareServices()` 在激活任何服务前创建全部记录，因此服务之间可以等待就绪 Promise。语言服务首先激活，其余九个独立服务随后并行启动；主入口在服务激活完成后解析对应 Promise，失败时拒绝 Promise，同时继续隔离其他服务的激活失败。Dashboard 最后定义，因此在反向停用时最先处理。
 
